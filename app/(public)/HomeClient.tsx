@@ -124,8 +124,8 @@ const StarOfferCard = ({
               aria-label={`Ir a la imagen ${idx + 1} de ${title}`}
               aria-current={currentIndex === idx ? "true" : undefined}
               className={`h-2.5 rounded-full transition-all cursor-pointer ${currentIndex === idx
-                  ? "w-7 bg-white"
-                  : "w-2.5 bg-white/50 hover:bg-white/80"
+                ? "w-7 bg-white"
+                : "w-2.5 bg-white/50 hover:bg-white/80"
                 }`}
             />
           ))}
