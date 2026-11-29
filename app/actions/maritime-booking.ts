@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import { generateMaritimeTicketPdf } from "@/lib/pdf/maritime-ticket-pdf";
 
 const PassengerSchema = z.object({
@@ -31,6 +32,25 @@ const BookingSchema = z.object({
 
 export type MaritimeBookingInput = z.infer<typeof BookingSchema>;
 
+export interface PersistedMaritimeTicket {
+  ticketId: string;
+  status: "pending_payment" | "confirmed" | "cancelled";
+  tripType: "ruta" | "sol" | "yate";
+  journeyType: "ida" | "ida_vuelta";
+  origin: string;
+  destination: string;
+  operator: "caribe" | "sol_playa";
+  operatorName: string;
+  date?: string;
+  accommodation: "none" | "without_food" | "food_standard" | "food_exclusive";
+  isSolidarityActive: boolean;
+  totalPrice: number;
+  passengers: z.infer<typeof PassengerSchema>[];
+  registerDate: string;
+  registerTime: string;
+  createdAt: string;
+}
+
 export async function processMaritimeBooking(formData: MaritimeBookingInput) {
   try {
     // 1. Validate all data with Zod
@@ -58,6 +78,39 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
       minute: "2-digit",
       hour12: true,
     }).format(now);
+
+    const operatorNameResolved =
+      validatedData.operator === "caribe" ? "El Caribe S.A.S." : "Sol y Playa S.A.S.";
+
+    const ticketRecord: PersistedMaritimeTicket = {
+      ticketId,
+      status: "pending_payment",
+      tripType: validatedData.tripType,
+      journeyType: validatedData.journeyType,
+      origin: validatedData.origin,
+      destination: validatedData.destination,
+      operator: validatedData.operator,
+      operatorName: operatorNameResolved,
+      ...(validatedData.date ? { date: validatedData.date } : {}),
+      accommodation: validatedData.accommodation,
+      isSolidarityActive: validatedData.isSolidarityActive,
+      totalPrice: validatedData.totalPrice,
+      passengers: validatedData.passengers,
+      registerDate,
+      registerTime,
+      createdAt: now.toISOString(),
+    };
+
+    if (hasFirebaseAdminConfig()) {
+      const db = getFirebaseAdminFirestore();
+      await db.collection("maritime_tickets").doc(ticketId).set(ticketRecord);
+    } else if (process.env.NODE_ENV === "production") {
+      console.error("[MaritimeBooking] Firebase Admin no configurado en producción.");
+      return {
+        success: false as const,
+        error: "Servicio de reservas temporalmente no disponible. Intenta de nuevo.",
+      };
+    }
 
     const googleSheetsPayload = {
       ticketId,
