@@ -1,48 +1,69 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import type { PersistedMaritimeTicket } from "@/app/actions/maritime-booking";
 import {
   MaritimeBoardingPass,
   type TripType,
 } from "@/components/marketplace/maritime-boarding-pass";
+import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Tu Tiquete Marítimo | Portal Necoclí",
   description: "Tiquete de pre-reserva verificado. Preséntalo en taquilla para embarcar.",
+  robots: { index: false, follow: false },
 };
 
 interface PageProps {
   params: Promise<{ ticketId: string }>;
-  searchParams: Promise<{ [key: string]: string | undefined }>;
 }
 
-export default async function MaritimeTicketPage({ params, searchParams }: PageProps) {
-  const { ticketId } = await params;
-  const sp = await searchParams;
+const TICKET_ID_PATTERN = /^TKT-MAR-\d{8}-[A-Z0-9]{6}$/;
 
-  // In production, we'd fetch from Firestore by ticketId
-  // For now we reconstruct from searchParams (passed via redirect from action)
-  const passengers = sp.passengers
-    ? JSON.parse(decodeURIComponent(sp.passengers))
-    : [
-        {
-          name: "Pasajero 1",
-          docType: "CC",
-          docNum: "000000",
-          phone: "",
-          petFriendly: false,
-          allergies: false,
-        },
-      ];
+async function getTicketFromFirestore(ticketId: string): Promise<PersistedMaritimeTicket | null> {
+  if (!TICKET_ID_PATTERN.test(ticketId)) {
+    return null;
+  }
+
+  if (!hasFirebaseAdminConfig()) {
+    console.warn("[MaritimeTicketPage] Firebase Admin no configurado.");
+    return null;
+  }
+
+  try {
+    const db = getFirebaseAdminFirestore();
+    const docSnap = await db.collection("maritime_tickets").doc(ticketId).get();
+
+    if (!docSnap.exists) {
+      return null;
+    }
+
+    return docSnap.data() as PersistedMaritimeTicket;
+  } catch (error) {
+    console.error(`[MaritimeTicketPage] Error consultando tiquete ${ticketId}:`, error);
+    return null;
+  }
+}
+
+export default async function MaritimeTicketPage({ params }: PageProps) {
+  const { ticketId } = await params;
+  const ticket = await getTicketFromFirestore(ticketId);
+
+  if (!ticket) {
+    notFound();
+  }
 
   const props = {
-    ticketId,
-    tripType: (sp.tripType as TripType) ?? "ruta",
-    destination: sp.destination ?? "Capurganá",
-    date: sp.date,
-    passengers,
-    accommodation: sp.accommodation ?? "none",
-    totalPrice: Number(sp.total ?? 190000),
-    isSolidarityActive: sp.solidarity === "true",
-    createdAt: new Date().toISOString(),
+    ticketId: ticket.ticketId,
+    tripType: ticket.tripType as TripType,
+    destination: ticket.destination,
+    date: ticket.date,
+    passengers: ticket.passengers,
+    accommodation: ticket.accommodation,
+    totalPrice: ticket.totalPrice,
+    isSolidarityActive: ticket.isSolidarityActive,
+    createdAt: ticket.createdAt,
   };
 
   return (
