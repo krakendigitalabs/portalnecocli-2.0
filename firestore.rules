@@ -12,6 +12,10 @@ service cloud.firestore {
 
     // --- MARITIME TICKETS ---
     // Gestión exclusiva vía Server Actions / Admin SDK (sin acceso directo desde cliente).
+    match /system_errors/{errorId} {
+      allow read, write: if false;
+    }
+
     match /maritime_tickets/{ticketId} {
       allow read, write: if false;
     }
