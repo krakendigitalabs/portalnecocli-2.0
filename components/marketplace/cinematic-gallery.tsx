@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, Heart, MapPin } from "lucide-react";
 import Image from "next/image";
-import { MapPin, Heart, ArrowRight } from "lucide-react";
-import { cn } from "@/lib/utils/cn";
+import { useRef } from "react";
 
 type Category = "Todos" | "Alojamiento" | "Experiencias" | "Alimentos" | "Transporte";
 
@@ -128,7 +127,10 @@ function ParallaxCard({ item, index }: { item: GalleryItem; index: number }) {
 
       {/* Botón Favorito Flotante */}
       <div className="absolute top-8 right-8 z-20">
-        <button className="p-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-white hover:bg-white hover:text-rose-500 hover:scale-110 transition-all duration-300">
+        <button
+          type="button"
+          className="p-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-white hover:bg-white hover:text-rose-500 hover:scale-110 transition-all duration-300"
+        >
           <Heart className="w-6 h-6" />
         </button>
       </div>
@@ -162,11 +164,17 @@ function ParallaxCard({ item, index }: { item: GalleryItem; index: number }) {
 
           {/* Botones de Acción */}
           <div className="flex flex-wrap gap-4">
-            <button className="flex items-center gap-2 px-8 py-4 bg-white text-slate-900 rounded-full font-bold text-lg hover:bg-teal-50 hover:scale-105 transition-all duration-300">
+            <button
+              type="button"
+              className="flex items-center gap-2 px-8 py-4 bg-white text-slate-900 rounded-full font-bold text-lg hover:bg-teal-50 hover:scale-105 transition-all duration-300"
+            >
               Reservar ahora
               <ArrowRight className="w-5 h-5" />
             </button>
-            <button className="px-8 py-4 bg-white/10 backdrop-blur-lg border border-white/20 text-white rounded-full font-bold text-lg hover:bg-white/20 transition-all duration-300">
+            <button
+              type="button"
+              className="px-8 py-4 bg-white/10 backdrop-blur-lg border border-white/20 text-white rounded-full font-bold text-lg hover:bg-white/20 transition-all duration-300"
+            >
               Ver detalles
             </button>
           </div>

@@ -6,7 +6,7 @@
 
 import { CheckCircle2, CreditCard, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { PrintTicketButton } from "@/components/checkout/print-ticket-button";
 import {
   getConciergeRequestByCode,
@@ -99,9 +99,7 @@ export default async function EscrowTicketPage({ params }: Props) {
             <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">
               Código de Referencia
             </p>
-            <p className="font-mono text-2xl font-bold text-teal-700 tracking-widest">
-              {refCode}
-            </p>
+            <p className="font-mono text-2xl font-bold text-teal-700 tracking-widest">{refCode}</p>
             {price && (
               <div className="mt-4 pt-4 border-t border-slate-100">
                 <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">
@@ -134,9 +132,9 @@ export default async function EscrowTicketPage({ params }: Props) {
             <div>
               <p className="text-sm font-bold text-amber-800 mb-1">¿Cómo confirmar tu reserva?</p>
               <p className="text-sm text-amber-700 leading-relaxed">
-                Nuestro equipo revisará tu solicitud y te contactará para confirmar disponibilidad
-                y precio final. Si ya tienes el precio acordado, puedes contactarnos directamente
-                por WhatsApp con tu código de referencia.
+                Nuestro equipo revisará tu solicitud y te contactará para confirmar disponibilidad y
+                precio final. Si ya tienes el precio acordado, puedes contactarnos directamente por
+                WhatsApp con tu código de referencia.
               </p>
             </div>
           </div>

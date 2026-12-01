@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { SurfaceCard } from "@/components/ui/surface-card";
 import { updateDriverStatusAction } from "@/app/actions/drivers";
+import { SurfaceCard } from "@/components/ui/surface-card";
 
 export function DriverApplicationsPanel({ applications }: { applications: any[] }) {
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -73,6 +73,7 @@ export function DriverApplicationsPanel({ applications }: { applications: any[] 
               </div>
               <div className="flex gap-2 w-full md:w-auto">
                 <button
+                  type="button"
                   onClick={() => handleStatus(app.id, "active")}
                   disabled={loadingId === app.id}
                   className="flex-1 md:flex-none px-4 py-2 bg-teal text-white rounded-xl text-sm font-bold hover:bg-teal/90 transition-colors disabled:opacity-50"
@@ -80,6 +81,7 @@ export function DriverApplicationsPanel({ applications }: { applications: any[] 
                   {loadingId === app.id ? "..." : "Aprobar"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleStatus(app.id, "rejected")}
                   disabled={loadingId === app.id}
                   className="flex-1 md:flex-none px-4 py-2 bg-red-100 text-red-700 rounded-xl text-sm font-bold hover:bg-red-200 transition-colors disabled:opacity-50"

@@ -308,7 +308,10 @@ export function MerchantDashboard({ data }: MerchantDashboardProps) {
               las búsquedas.
             </p>
           </div>
-          <button className="shrink-0 rounded-full bg-teal px-6 py-3 font-semibold text-white shadow-soft transition hover:bg-teal/90">
+          <button
+            type="button"
+            className="shrink-0 rounded-full bg-teal px-6 py-3 font-semibold text-white shadow-soft transition hover:bg-teal/90"
+          >
             Impulsar Ficha (Boost)
           </button>
         </div>

@@ -58,6 +58,7 @@ export function ExitIntentModal() {
             {/* Header decorativo tropical */}
             <div className="bg-gradient-to-br from-gold to-green p-6 text-center text-white relative">
               <button
+                type="button"
                 onClick={() => setIsVisible(false)}
                 className="absolute right-4 top-4 rounded-full bg-white/20 p-1 text-white hover:bg-white/40 transition"
               >
@@ -104,6 +105,7 @@ export function ExitIntentModal() {
                     </Button>
                   </form>
                   <button
+                    type="button"
                     onClick={() => setIsVisible(false)}
                     className="mt-4 text-xs text-ink/50 underline hover:text-ink"
                   >

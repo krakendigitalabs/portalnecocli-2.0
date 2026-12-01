@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import { motion, useAnimation, useMotionValue, useTransform } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 
 interface SwipeButtonProps {
   onConfirm: () => void;
@@ -60,7 +60,7 @@ export function SwipeButton({
     if (containerRef.current) {
       setContainerWidth(containerRef.current.offsetWidth);
       const resizeObserver = new ResizeObserver((entries) => {
-        for (let entry of entries) {
+        for (const entry of entries) {
           setContainerWidth(entry.contentRect.width);
         }
       });
@@ -69,7 +69,7 @@ export function SwipeButton({
     }
   }, []);
 
-  const handleDragEnd = (event: any, info: any) => {
+  const handleDragEnd = (_event: any, info: any) => {
     const dragThreshold = containerWidth - thumbWidth - 10; // 10px margin
 
     if (info.offset.x >= dragThreshold * 0.7) {

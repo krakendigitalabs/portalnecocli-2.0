@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { SurfaceCard } from "@/components/ui/surface-card";
 import { sendCustomEmailAction } from "@/app/actions/drivers";
+import { SurfaceCard } from "@/components/ui/surface-card";
 
 export function DriverCrmPanel({ drivers }: { drivers: any[] }) {
   const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
@@ -15,7 +15,7 @@ export function DriverCrmPanel({ drivers }: { drivers: any[] }) {
   } | null>(null);
 
   // Filtramos solo los que tienen email para poder seleccionarlos
-  const driversWithEmail = drivers.filter((d) => d.email && d.email.includes("@"));
+  const driversWithEmail = drivers.filter((d) => d.email?.includes("@"));
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -168,6 +168,7 @@ export function DriverCrmPanel({ drivers }: { drivers: any[] }) {
             )}
 
             <button
+              type="button"
               onClick={handleSendEmail}
               disabled={loading || selectedEmails.length === 0}
               className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors disabled:opacity-50 flex justify-center items-center gap-2"

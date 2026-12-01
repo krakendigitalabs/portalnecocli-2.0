@@ -1,11 +1,14 @@
-import { ArrowLeft, CheckCircle2, CreditCard, Lock, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { PaymentButton } from "@/components/checkout/payment-button";
+import { redirect } from "next/navigation";
 import { DirectReservationButton } from "@/components/checkout/direct-reservation-button";
+import { PaymentButton } from "@/components/checkout/payment-button";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { getLoyaltyBonuses } from "@/data/loyaltyService";
-import { getConciergeRequestByCode, getReservationByReferenceCode } from "@/data/reservationService";
+import {
+  getConciergeRequestByCode,
+  getReservationByReferenceCode,
+} from "@/data/reservationService";
 import { BonusSelector } from "./bonus-selector";
 
 type Props = {
@@ -101,8 +104,8 @@ export default async function PagoCheckoutPage({ params }: Props) {
             <div>
               <h4 className="font-bold text-amber-800 text-sm">¿Cómo confirmar y pagar?</h4>
               <p className="text-amber-700/80 text-sm mt-1 leading-relaxed">
-                Tu solicitud fue registrada. Contacta a nuestro equipo por WhatsApp con tu código
-                de referencia para confirmar disponibilidad, precio final y método de pago.
+                Tu solicitud fue registrada. Contacta a nuestro equipo por WhatsApp con tu código de
+                referencia para confirmar disponibilidad, precio final y método de pago.
                 <br />
                 <strong>Código: {referenceCode}</strong>
               </p>

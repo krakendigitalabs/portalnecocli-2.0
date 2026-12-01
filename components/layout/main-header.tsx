@@ -9,9 +9,9 @@ type MainHeaderProps = {
   announcement?: string;
 };
 
-const reservationHref =
+const _reservationHref =
   "https://wa.me/573217511866?text=%C2%A1Hola!%20Quiero%20reservar%20mi%20experiencia%20en%20Necocl%C3%AD.";
-const affiliateHref =
+const _affiliateHref =
   "https://wa.me/573217511866?text=Hola,%20estoy%20interesado%20en%20vincular%20mi%20comercio%20a%20Portal%20Necocl%C3%AD.";
 
 export function MainHeader({ brandName }: MainHeaderProps) {

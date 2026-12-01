@@ -41,9 +41,7 @@ function mergeAndSortPosts(firestorePosts: BlogPost[], editorialPosts: BlogPost[
     bySlug.set(post.slug, post);
   }
 
-  return Array.from(bySlug.values()).sort((a, b) =>
-    b.publishedAt.localeCompare(a.publishedAt),
-  );
+  return Array.from(bySlug.values()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 export const BlogRepo = {

@@ -1,16 +1,16 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 function updatePricesInString(text) {
   // Regex to find things like $6.000, $15.000
-  return text.replace(/\$(\d{1,3}(?:\.\d{3})*)/g, (match, p1) => {
+  return text.replace(/\$(\d{1,3}(?:\.\d{3})*)/g, (_match, p1) => {
     const numericValue = parseInt(p1.replace(/\./g, ""), 10);
     const newValue = Math.round(numericValue * 1.1); // add 10%
-    return "$" + newValue.toLocaleString("es-CO").replace(/,/g, ".");
+    return `$${newValue.toLocaleString("es-CO").replace(/,/g, ".")}`;
   });
 }
 
-function updateFile(filePath, addNote = false) {
+function updateFile(filePath, _addNote = false) {
   let content = fs.readFileSync(filePath, "utf-8");
 
   // Extra step: if it's the AI prompt, we might want to update ONLY the MOTOCARRO section.
@@ -33,7 +33,7 @@ function updateFile(filePath, addNote = false) {
         );
       }
 
-      parts[1] = motocarroSection + "--- 5. TARIFARIO TAXI AMARILLO 2026 ---" + parts2[1];
+      parts[1] = `${motocarroSection}--- 5. TARIFARIO TAXI AMARILLO 2026 ---${parts2[1]}`;
       content = parts.join("--- 4. TARIFARIO MOTOCARRO 2026 ---");
     }
   } else if (filePath.includes("TARIFARIO_MOTOCARRO_2026.md")) {

@@ -34,11 +34,12 @@ export function MerchantApplicationsPanel({
   const pendingApps = applications.filter((app) => app.status === "pending");
 
   function handleApprove(id: string) {
-    if (!session.user?.uid) return;
+    const uid = session.user?.uid;
+    if (!uid) return;
     if (confirm("¿Estás seguro de aprobar este aliado y darle acceso a la plataforma?")) {
       setLoadingId(id);
       startTransition(async () => {
-        await approveMerchantApplication(id, session.user!.uid);
+        await approveMerchantApplication(id, uid);
         setLoadingId(null);
       });
     }
@@ -89,6 +90,7 @@ export function MerchantApplicationsPanel({
                   {app.description || "Sin descripción proporcionada."}
                 </p>
                 <button
+                  type="button"
                   onClick={() => handleApprove(app.id)}
                   disabled={isPending && loadingId === app.id}
                   className="shrink-0 rounded-full bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"

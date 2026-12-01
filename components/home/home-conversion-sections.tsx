@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { CheckCircle2, Hotel, Star, Zap } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SurfaceCard } from "@/components/ui/surface-card";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { requireRole } from "@/lib/auth/server";
 import { OnboardingForm } from "@/components/merchant/onboarding-form";
+import { requireRole } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Registro de Comercio | Portal Necoclí",

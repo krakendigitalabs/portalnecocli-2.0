@@ -1,8 +1,8 @@
 "use server";
 
 import { FunctionDeclaration, GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
-import { submitConciergeRequest } from "./concierge";
 import { getCachedMarketplaceBusinesses } from "@/app/actions/marketplace";
+import { submitConciergeRequest } from "./concierge";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
@@ -243,7 +243,8 @@ ${catalogString}
         // POKA YOKE: Validación estricta del precio extraído por Gemini
         const rawPrice = args.estimatedPrice ? args.estimatedPrice.replace(/\D/g, "") : "";
         const parsedPrice = rawPrice ? parseInt(rawPrice, 10) : undefined;
-        const validEstimatedPrice = parsedPrice && !isNaN(parsedPrice) ? parsedPrice : undefined;
+        const validEstimatedPrice =
+          parsedPrice && !Number.isNaN(parsedPrice) ? parsedPrice : undefined;
 
         await submitConciergeRequest({
           name: args.name || "Cliente",
@@ -300,7 +301,7 @@ ${catalogString}
   } catch (error: any) {
     console.error("Error in AI chat:", error.message || error);
 
-    const isOverloaded = error.message && error.message.includes("503");
+    const isOverloaded = error.message?.includes("503");
 
     // Mensaje de contingencia comercial humano (Fallback) limpio, sin errores crudos.
     if (isOverloaded) {

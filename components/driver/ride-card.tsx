@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
-import type { Ride } from "@/types/ride";
-import { updateRideFareAction, cancelRideAction } from "@/lib/rides/ride-operations";
-import { completeRideAction, startRideAction } from "@/lib/rides/ride-actions";
+import { memo, useState, useTransition } from "react";
 import { SwipeButton } from "@/components/ui/swipe-button";
+import { completeRideAction, startRideAction } from "@/lib/rides/ride-actions";
+import { cancelRideAction, updateRideFareAction } from "@/lib/rides/ride-operations";
+import type { Ride } from "@/types/ride";
 
 interface RideCardProps {
   ride: Ride;
@@ -53,8 +53,8 @@ export const RideCard = memo(function RideCard({
   };
 
   const handleUpdateFare = () => {
-    const val = parseInt(newFare);
-    if (isNaN(val) || val < 1000) return alert("Monto inválido");
+    const val = parseInt(newFare, 10);
+    if (Number.isNaN(val) || val < 1000) return alert("Monto inválido");
     startTransition(async () => {
       const res = await updateRideFareAction(ride.id, val);
       if (res.success) {
@@ -154,6 +154,7 @@ export const RideCard = memo(function RideCard({
 
         {ride.status === "ACCEPTED" && !showUpdateFare && (
           <button
+            type="button"
             onClick={() => setShowUpdateFare(true)}
             className="ml-auto text-xs text-blue-400 hover:underline"
           >
@@ -174,6 +175,7 @@ export const RideCard = memo(function RideCard({
               className="bg-black/30 border border-white/10 text-white text-sm rounded-lg px-3 py-1.5 flex-1"
             />
             <button
+              type="button"
               disabled={isPending}
               onClick={handleUpdateFare}
               className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-500"
@@ -181,6 +183,7 @@ export const RideCard = memo(function RideCard({
               {isPending ? "..." : "Guardar"}
             </button>
             <button
+              type="button"
               disabled={isPending}
               onClick={() => setShowUpdateFare(false)}
               className="bg-white/10 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-white/20"
@@ -308,6 +311,7 @@ export const RideCard = memo(function RideCard({
 
           {!showCancel ? (
             <button
+              type="button"
               onClick={() => setShowCancel(true)}
               className="w-full text-center py-2 text-xs font-bold text-red-400 hover:text-red-300"
             >
@@ -332,6 +336,7 @@ export const RideCard = memo(function RideCard({
               </select>
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={handleCancel}
                   disabled={isPending || !cancelReason}
                   className="flex-1 bg-red-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-red-500 disabled:opacity-50"
@@ -339,6 +344,7 @@ export const RideCard = memo(function RideCard({
                   Confirmar
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowCancel(false)}
                   disabled={isPending}
                   className="flex-1 bg-white/10 text-white py-2 rounded-lg text-xs font-bold hover:bg-white/20"
@@ -360,6 +366,7 @@ export const RideCard = memo(function RideCard({
             {ride.cancellation_reason || "El pasajero ha cancelado esta carrera."}
           </p>
           <button
+            type="button"
             onClick={() => window.location.reload()}
             className="mt-2 w-full py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition-colors"
           >

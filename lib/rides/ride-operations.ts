@@ -1,6 +1,6 @@
 "use server";
 
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import type { Ride } from "@/types/ride";
 import { calculateRidePricing, isNightRate } from "./ride-service";

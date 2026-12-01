@@ -1,8 +1,8 @@
 "use server";
 
 import { unstable_cache } from "next/cache";
-import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import { featuredBusinessesSeed } from "@/data/featured-businesses";
+import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import type { FeaturedBusiness } from "@/types/featured-business";
 
 const BUSINESSES_COLLECTION = "businesses";

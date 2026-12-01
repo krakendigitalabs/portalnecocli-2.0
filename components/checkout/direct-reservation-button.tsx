@@ -26,6 +26,7 @@ export function DirectReservationButton({ reservationId }: Props) {
 
   return (
     <button
+      type="button"
       onClick={handleReservation}
       disabled={isPending}
       className="block w-full text-sm text-center text-ink/60 mt-4 font-bold hover:text-ink hover:underline transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

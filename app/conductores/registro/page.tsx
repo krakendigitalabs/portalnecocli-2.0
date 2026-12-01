@@ -1,6 +1,6 @@
-import { requireAuth } from "@/lib/auth/server";
-import { DriverRegisterForm } from "@/components/driver/driver-register-form";
 import type { Metadata } from "next";
+import { DriverRegisterForm } from "@/components/driver/driver-register-form";
+import { requireAuth } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Completa tu Registro | Portal Necoclí",

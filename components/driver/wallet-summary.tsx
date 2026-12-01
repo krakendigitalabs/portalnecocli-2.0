@@ -6,12 +6,12 @@ interface WalletSummaryProps {
   ridesCompleted?: number;
 }
 
+import { motion } from "framer-motion";
 /**
  * Resumen compacto de la billetera virtual del conductor.
  * Siempre visible en la parte superior del dashboard.
  */
 import Link from "next/link";
-import { motion } from "framer-motion";
 
 export function WalletSummary({
   balance,

@@ -1,5 +1,5 @@
-import { ExitIntentModal } from "@/components/marketplace/exit-intent-modal";
 import { AiConciergeWidget } from "@/components/marketplace/ai-concierge-widget";
+import { ExitIntentModal } from "@/components/marketplace/exit-intent-modal";
 
 type PublicLayoutProps = Readonly<{
   children: React.ReactNode;

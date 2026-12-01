@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { doc, updateDoc } from "firebase/firestore";
+import { useCallback, useEffect, useState } from "react";
 import { RideBoard } from "@/components/driver/ride-board";
 import { WalletSummary } from "@/components/driver/wallet-summary";
-import type { Ride } from "@/types/ride";
-import { doc, updateDoc } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
+import { acceptRideAction } from "@/lib/rides/ride-actions";
 
 import { useAvailableRides } from "@/lib/rides/use-rides";
-import { acceptRideAction } from "@/lib/rides/ride-actions";
 
 export function DriverDashboardClient({
   driverId,
@@ -26,7 +25,7 @@ export function DriverDashboardClient({
   const { rides: liveRides, loading } = useAvailableRides(driverId);
 
   const [driverName] = useState(initialDriverName || "Conductor Nuevo");
-  const [walletBalance, setWalletBalance] = useState(initialWalletBalance || 0);
+  const [walletBalance, _setWalletBalance] = useState(initialWalletBalance || 0);
   const [ridesCompleted] = useState(initialRidesCompleted || 0);
   const [isOnline, setIsOnline] = useState(true);
 
@@ -62,14 +61,14 @@ export function DriverDashboardClient({
         navigator.geolocation.clearWatch(watchId);
       }
     };
-  }, [isOnline, activeRide?.id]);
+  }, [isOnline, activeRide?.id, activeRide]);
 
   const handleAcceptRide = useCallback(
     async (rideId: string) => {
       // Llamada real al Server Action atómico (Fase 1: Desacoplado de UI)
       const res = await acceptRideAction(rideId, driverId);
       if (!res.success) {
-        alert("Error al aceptar: " + res.error);
+        alert(`Error al aceptar: ${res.error}`);
       }
       // Fase 3: Transición suave, el onSnapshot actualizará la UI instantáneamente sin alertas bloqueantes
     },
@@ -105,6 +104,7 @@ export function DriverDashboardClient({
             <p className="text-sm font-bold">{driverName}</p>
           </div>
           <button
+            type="button"
             onClick={toggleOnline}
             className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all duration-300 ${
               isOnline

@@ -97,6 +97,7 @@ export default async function ReservasPage() {
                     </Link>
                   ) : reservation.status !== "PENDING_PAYMENT" ? (
                     <button
+                      type="button"
                       disabled
                       className="text-xs font-semibold text-ink/30 bg-ink/5 py-2.5 px-4 rounded-full flex items-center justify-center whitespace-nowrap"
                     >

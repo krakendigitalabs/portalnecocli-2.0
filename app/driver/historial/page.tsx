@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import { requireAuth } from "@/lib/auth/server";
-import { getDriverProfile } from "@/data/driverService";
-import { redirect } from "next/navigation";
-import { getFirebaseAdminApp } from "@/lib/firebase/admin";
 import { getFirestore } from "firebase-admin/firestore";
-import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getDriverProfile } from "@/data/driverService";
+import { requireAuth } from "@/lib/auth/server";
+import { getFirebaseAdminApp } from "@/lib/firebase/admin";
 
 export const metadata: Metadata = {
   title: "Historial de Carreras | Neco-Dispatch",

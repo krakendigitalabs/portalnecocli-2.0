@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { ClipboardList } from "lucide-react";
+import type { Metadata } from "next";
+import { OperationsPanel } from "@/components/dashboards/merchant/operations-panel";
 import { requireRole } from "@/lib/auth/server";
 import { getMerchantDashboardData } from "@/lib/dashboards/data";
-import { OperationsPanel } from "@/components/dashboards/merchant/operations-panel";
 
 export const metadata: Metadata = {
   title: "Operaciones | Merchant Hub · Portal Necoclí",

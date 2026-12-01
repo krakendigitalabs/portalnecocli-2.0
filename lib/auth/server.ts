@@ -32,7 +32,7 @@ function buildLoginHref(nextPath?: string) {
   return `/ingresar${query}`;
 }
 
-function buildUnauthorizedHref(nextPath?: string) {
+function _buildUnauthorizedHref(nextPath?: string) {
   const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
 
   return `/unauthorized${query}`;

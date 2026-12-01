@@ -161,6 +161,7 @@ export function ExternalToursSection() {
                         </div>
                       )}
                       <button
+                        type="button"
                         onClick={() => setOpenId(isOpen ? null : tour.id)}
                         className="text-xs font-bold uppercase tracking-wider text-green hover:text-green/80 transition-colors inline-flex items-center gap-1"
                       >

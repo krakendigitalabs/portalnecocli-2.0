@@ -1,9 +1,11 @@
+import { Award, Heart, MapPin, Share, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BusinessAccessLinks } from "@/components/marketplace/business-access-links";
 import { BusinessCategoryBadge } from "@/components/marketplace/business-category-badge";
 import { BusinessCTAGroup } from "@/components/marketplace/business-cta-group";
+import { BusinessHeroGallery } from "@/components/marketplace/business-hero-gallery";
 import { BusinessMetaList } from "@/components/marketplace/business-meta-list";
 import { FeaturedBusinessGrid } from "@/components/marketplace/featured-business-grid";
 import { RecentViewerTracker } from "@/components/marketplace/recent-viewer-tracker";
@@ -15,8 +17,6 @@ import {
   getRelatedBusinessesForDetail,
 } from "@/lib/content/featured-businesses";
 import { getMarketplaceListingHref } from "@/lib/content/marketplace";
-import { BusinessHeroGallery } from "@/components/marketplace/business-hero-gallery";
-import { MapPin, Star, Share, Heart, Award } from "lucide-react";
 
 type BusinessDetailPageProps = {
   params: Promise<{
@@ -79,7 +79,10 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
 
   // Validación de categoría para visualización de precios
   const categoryLower = (business.category || business.propertyType || "").toLowerCase();
-  const isHotel = categoryLower.includes("hotel") || categoryLower.includes("hospedaje") || categoryLower.includes("alojamiento");
+  const isHotel =
+    categoryLower.includes("hotel") ||
+    categoryLower.includes("hospedaje") ||
+    categoryLower.includes("alojamiento");
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -129,12 +132,14 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
     <div className="pb-20 md:pb-32 bg-white">
       <RecentViewerTracker businessId={business.id} />
       <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD serializado por el servidor
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(structuredData),
         }}
         type="application/ld+json"
       />
       <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD serializado por el servidor
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(breadcrumbStructuredData),
         }}
@@ -176,10 +181,16 @@ export default async function BusinessDetailPage({ params }: BusinessDetailPageP
           </div>
 
           <div className="hidden md:flex items-center gap-4 text-sm font-medium">
-            <button className="flex items-center gap-2 hover:bg-slate-50 px-3 py-2 rounded-md transition-colors underline decoration-transparent hover:decoration-slate-900">
+            <button
+              type="button"
+              className="flex items-center gap-2 hover:bg-slate-50 px-3 py-2 rounded-md transition-colors underline decoration-transparent hover:decoration-slate-900"
+            >
               <Share className="w-4 h-4" /> Compartir
             </button>
-            <button className="flex items-center gap-2 hover:bg-slate-50 px-3 py-2 rounded-md transition-colors underline decoration-transparent hover:decoration-slate-900">
+            <button
+              type="button"
+              className="flex items-center gap-2 hover:bg-slate-50 px-3 py-2 rounded-md transition-colors underline decoration-transparent hover:decoration-slate-900"
+            >
               <Heart className="w-4 h-4" /> Guardar
             </button>
           </div>

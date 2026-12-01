@@ -1,10 +1,10 @@
 "use server";
 
 import { getFirestore } from "firebase-admin/firestore";
-import { getFirebaseAdminApp } from "@/lib/firebase/admin";
-import { getServerAuthSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
+import { getServerAuthSession } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/email/resend";
+import { getFirebaseAdminApp } from "@/lib/firebase/admin";
 
 export async function updateDriverStatusAction(
   driverId: string,
@@ -123,7 +123,7 @@ export async function sendCustomEmailAction(
     // Como sendEmail de resend acepta array en 'to', le pasaremos el array. Resend maneja arrays de hasta 50 destinatarios.
 
     // Filtramos correos válidos por seguridad
-    const validEmails = driverEmails.filter((e) => e && e.includes("@"));
+    const validEmails = driverEmails.filter((e) => e?.includes("@"));
 
     if (validEmails.length === 0) return { success: false, error: "Ningún correo es válido" };
 

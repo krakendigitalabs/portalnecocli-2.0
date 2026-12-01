@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { CheckCircle2, Sun, Waves } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export type NavieraId = "sol_playa" | "caribe";
 export type NavieraName = "Sol y Playa S.A.S" | "El Caribe S.A.S";
@@ -24,8 +24,7 @@ export interface NavieraThemeConfig {
 const SOL_Y_PLAYA_THEME: NavieraThemeConfig = {
   selectedCard:
     "z-10 scale-[1.03] border-amber-500 bg-gradient-to-br from-amber-50 via-orange-50/70 to-white shadow-lg shadow-amber-500/15 ring-2 ring-amber-400/30",
-  spotlightCard:
-    "z-10 scale-[1.03] border-amber-400/80 bg-amber-50/40 shadow-md",
+  spotlightCard: "z-10 scale-[1.03] border-amber-400/80 bg-amber-50/40 shadow-md",
   hoverCard:
     "hover:z-10 hover:scale-[1.03] hover:border-amber-400 hover:bg-amber-50/30 hover:opacity-100 hover:shadow-md",
   selectedIcon:
@@ -35,15 +34,15 @@ const SOL_Y_PLAYA_THEME: NavieraThemeConfig = {
   selectedSubtitle: "text-amber-800/90 font-semibold",
   checkIcon: "text-amber-600",
   badge: "bg-amber-100 text-amber-900 border-amber-300 font-bold",
-  ctaButton: "bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-amber-500/30",
+  ctaButton:
+    "bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-amber-500/30",
   focusRing: "focus-visible:ring-amber-500",
 };
 
 const CARIBE_THEME: NavieraThemeConfig = {
   selectedCard:
     "z-10 scale-[1.03] border-cyan-600 bg-gradient-to-br from-cyan-50 via-teal-50/70 to-white shadow-lg shadow-cyan-600/15 ring-2 ring-cyan-500/25",
-  spotlightCard:
-    "z-10 scale-[1.03] border-cyan-400/80 bg-cyan-50/40 shadow-md",
+  spotlightCard: "z-10 scale-[1.03] border-cyan-400/80 bg-cyan-50/40 shadow-md",
   hoverCard:
     "hover:z-10 hover:scale-[1.03] hover:border-cyan-400 hover:bg-cyan-50/30 hover:opacity-100 hover:shadow-md",
   selectedIcon:
@@ -53,7 +52,8 @@ const CARIBE_THEME: NavieraThemeConfig = {
   selectedSubtitle: "text-cyan-800/90 font-semibold",
   checkIcon: "text-cyan-600",
   badge: "bg-cyan-100 text-cyan-900 border-cyan-300 font-bold",
-  ctaButton: "bg-gradient-to-r from-cyan-600 to-teal-600 text-white hover:from-cyan-700 hover:to-teal-700 shadow-cyan-600/30",
+  ctaButton:
+    "bg-gradient-to-r from-cyan-600 to-teal-600 text-white hover:from-cyan-700 hover:to-teal-700 shadow-cyan-600/30",
   focusRing: "focus-visible:ring-cyan-500",
 };
 
@@ -139,12 +139,15 @@ export function NavieraSelector({
           <span
             className={`rounded-full border px-3 py-1 text-[11px] font-bold transition-all shadow-sm ${activeTheme.badge}`}
           >
-            ✓ Seleccionada: {value === "sol_playa" ? "Sol y Playa S.A.S" : value === "caribe" ? "El Caribe S.A.S" : value}
+            ✓ Seleccionada:{" "}
+            {value === "sol_playa"
+              ? "Sol y Playa S.A.S"
+              : value === "caribe"
+                ? "El Caribe S.A.S"
+                : value}
           </span>
         ) : (
-          <span className="text-[11px] font-bold text-sky-600 animate-pulse">
-            Elige una opción
-          </span>
+          <span className="text-[11px] font-bold text-sky-600 animate-pulse">Elige una opción</span>
         )}
       </div>
 
@@ -159,8 +162,7 @@ export function NavieraSelector({
           const isSelected = value === naviera.id || value === naviera.name;
           const isSpotlight = !value && !isHovering && spotlightIndex === index;
           const isDimmed =
-            (Boolean(value) && !isSelected) ||
-            (!value && !isHovering && !isSpotlight);
+            (Boolean(value) && !isSelected) || (!value && !isHovering && !isSpotlight);
 
           return (
             <button

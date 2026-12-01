@@ -14,6 +14,7 @@ export function MobileNav() {
   return (
     <div className="xl:hidden flex items-center">
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
         className="p-2 text-ink hover:text-green transition-colors"
         aria-label="Abrir menú"
@@ -42,6 +43,7 @@ export function MobileNav() {
                 >
                   <div className="flex justify-end p-4 border-b border-ink/5">
                     <button
+                      type="button"
                       onClick={() => setIsOpen(false)}
                       className="p-2 text-ink hover:text-green transition-colors bg-white rounded-full shadow-sm"
                     >

@@ -11,11 +11,11 @@ type Props = {
 // --- METADATA DINÁMICA & SEO ---
 export async function generateMetadata(
   { searchParams }: Props,
-  parent: ResolvingMetadata
+  _parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const resolvedParams = await searchParams;
   const category = resolvedParams?.category ? resolvedParams.category : "Empresas Recomendadas";
-  
+
   const title = `${category} en Necoclí | Portal Necoclí 2.0`;
   const description = `Explora la mejor selección de ${category.toLowerCase()} en Necoclí. Encuentra servicios locales verificados, alojamiento, gastronomía y contacto directo.`;
 
@@ -30,12 +30,14 @@ export async function generateMetadata(
       siteName: "Portal Necoclí",
       locale: "es_CO",
       type: "website",
-      images: [{
-        url: "https://res.cloudinary.com/dwxk79gt0/image/upload/v1739291734/turismo_necocli_111_hwcnic.jpg",
-        width: 1200,
-        height: 630,
-        alt: `Explora ${category} en Necoclí`,
-      }],
+      images: [
+        {
+          url: "https://res.cloudinary.com/dwxk79gt0/image/upload/v1739291734/turismo_necocli_111_hwcnic.jpg",
+          width: 1200,
+          height: 630,
+          alt: `Explora ${category} en Necoclí`,
+        },
+      ],
     },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -45,7 +47,7 @@ export async function generateMetadata(
 export default async function BusinessesDirectoryPage({ searchParams }: Props) {
   const resolvedParams = await searchParams;
   let data: MarketplaceListingData | null = null;
-  
+
   try {
     data = await getMarketplaceListingData(resolvedParams);
   } catch (error) {

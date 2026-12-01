@@ -10,7 +10,9 @@ export function InvestmentRoi() {
               Estructura de Apoyo - Fase 1
             </h2>
             <p className="text-xl text-slate-600 mb-10 leading-relaxed">
-              Buscamos el respaldo de la Alcaldía como el gran puente institucional para integrar masivamente a las <strong className="text-ink">100 empresas turísticas</strong> más representativas del municipio en esta primera fase.
+              Buscamos el respaldo de la Alcaldía como el gran puente institucional para integrar
+              masivamente a las <strong className="text-ink">100 empresas turísticas</strong> más
+              representativas del municipio en esta primera fase.
             </p>
 
             <div className="space-y-6">
@@ -40,9 +42,11 @@ export function InvestmentRoi() {
                 <div className="text-2xl font-black text-green">$10.000.000</div>
               </div>
             </div>
-            
+
             <p className="mt-8 text-sm text-slate-500 bg-sand p-4 rounded-xl border border-slate-100">
-              * Con el respaldo institucional, el costo para cada empresa se reduce a $400.000 COP. Esto nos permite unir rápidamente al gremio y activar de inmediato los fondos de regalías para el cuidado del municipio.
+              * Con el respaldo institucional, el costo para cada empresa se reduce a $400.000 COP.
+              Esto nos permite unir rápidamente al gremio y activar de inmediato los fondos de
+              regalías para el cuidado del municipio.
             </p>
           </div>
 
@@ -51,30 +55,42 @@ export function InvestmentRoi() {
               <div className="absolute top-0 right-0 p-8 opacity-10">
                 <TrendingUpIcon className="w-48 h-48" />
               </div>
-              <h3 className="text-2xl font-bold mb-8 relative z-10 text-sand">Proyección a 5 Años</h3>
-              
+              <h3 className="text-2xl font-bold mb-8 relative z-10 text-sand">
+                Proyección a 5 Años
+              </h3>
+
               <div className="space-y-8 relative z-10">
                 <div>
-                  <p className="text-mist text-sm font-medium mb-1">Escenario de Alta Adopción (Año 5)</p>
-                  <p className="text-3xl font-black text-white">$3.000.000.000 <span className="text-xl font-normal text-mist">COP/año</span></p>
+                  <p className="text-mist text-sm font-medium mb-1">
+                    Escenario de Alta Adopción (Año 5)
+                  </p>
+                  <p className="text-3xl font-black text-white">
+                    $3.000.000.000 <span className="text-xl font-normal text-mist">COP/año</span>
+                  </p>
                 </div>
-                
+
                 <div className="h-px bg-white/10 w-full" />
-                
+
                 <div className="grid grid-cols-2 gap-8">
                   <div>
                     <p className="text-mist text-sm font-medium mb-1">Aporte Ciudad (3%)</p>
-                    <p className="text-2xl font-bold text-gold">$90M <span className="text-sm font-normal text-mist">/ año</span></p>
+                    <p className="text-2xl font-bold text-gold">
+                      $90M <span className="text-sm font-normal text-mist">/ año</span>
+                    </p>
                   </div>
                   <div>
                     <p className="text-mist text-sm font-medium mb-1">Aporte Gremio (2%)</p>
-                    <p className="text-2xl font-bold text-gold">$60M <span className="text-sm font-normal text-mist">/ año</span></p>
+                    <p className="text-2xl font-bold text-gold">
+                      $60M <span className="text-sm font-normal text-mist">/ año</span>
+                    </p>
                   </div>
                 </div>
 
                 <div className="bg-ink/30 p-4 rounded-xl mt-4 border border-white/5">
                   <p className="text-sm text-mist">
-                    <strong className="text-white">Recuperación de la Inversión:</strong> El aporte económico inicial se recupera por completo e ingresa de nuevo a la economía del municipio en un periodo estimado de 6 a 8 meses.
+                    <strong className="text-white">Recuperación de la Inversión:</strong> El aporte
+                    económico inicial se recupera por completo e ingresa de nuevo a la economía del
+                    municipio en un periodo estimado de 6 a 8 meses.
                   </p>
                 </div>
               </div>

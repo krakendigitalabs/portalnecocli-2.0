@@ -1,6 +1,6 @@
-import { getServerAuthSession } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 import { RideMapWrapper } from "@/components/rides/ride-map-wrapper";
+import { getServerAuthSession } from "@/lib/auth/server";
 
 export default async function PedirVehiculoPage() {
   const session = await getServerAuthSession();

@@ -83,6 +83,7 @@ export function BonosClientView({ bonuses }: { bonuses: LoyaltyBonus[] }) {
       {/* Tabs */}
       <div className="flex p-1 bg-ink/5 rounded-full w-fit">
         <button
+          type="button"
           onClick={() => setTab("ACTIVE")}
           className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
             tab === "ACTIVE" ? "bg-white text-ink shadow-sm" : "text-ink/60 hover:text-ink"
@@ -91,6 +92,7 @@ export function BonosClientView({ bonuses }: { bonuses: LoyaltyBonus[] }) {
           Activos ({activeBonuses.length})
         </button>
         <button
+          type="button"
           onClick={() => setTab("HISTORY")}
           className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
             tab === "HISTORY" ? "bg-white text-ink shadow-sm" : "text-ink/60 hover:text-ink"
@@ -123,6 +125,7 @@ export function BonosClientView({ bonuses }: { bonuses: LoyaltyBonus[] }) {
 
                   {bonus.status === "ACTIVE" && (
                     <button
+                      type="button"
                       onClick={() => handleShare(bonus)}
                       className="bg-white rounded-full p-2 shadow-sm border border-ink/5 text-teal hover:bg-teal/10 transition-colors"
                       title="Compartir con amigos"
@@ -170,6 +173,7 @@ export function BonosClientView({ bonuses }: { bonuses: LoyaltyBonus[] }) {
                 </div>
                 {bonus.status === "ACTIVE" && (
                   <button
+                    type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(bonus.code);
                       setCopiedId(bonus.code);

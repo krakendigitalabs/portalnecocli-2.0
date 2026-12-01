@@ -1,11 +1,11 @@
-import type { Ride, RideStatus, WalletTransaction } from "@/types/ride";
 import type { DriverProfile } from "@/types/driver";
+import type { Ride, WalletTransaction } from "@/types/ride";
 
 /** Comisión del portal sobre cada carrera de transporte */
 const PORTAL_TRANSPORT_COMMISSION = 0.1;
 
 /** Minutos antes de que una carrera abierta expire */
-const RIDE_EXPIRY_MINUTES = 5;
+const _RIDE_EXPIRY_MINUTES = 5;
 
 /**
  * Determina si la hora actual en Bogotá es tarifa nocturna (8pm - 5am).

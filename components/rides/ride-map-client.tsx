@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
-  TileLayer,
   Marker,
   Polyline,
   Popup,
-  useMapEvents,
+  TileLayer,
   useMap,
+  useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { createRideAction } from "@/lib/rides/ride-actions";
 import { useRouter } from "next/navigation";
-import { SurfaceCard } from "@/components/ui/surface-card";
 import { Button } from "@/components/ui/button";
+import { SurfaceCard } from "@/components/ui/surface-card";
+import { createRideAction } from "@/lib/rides/ride-actions";
 
 export interface RideMapProps {
   userId: string;
@@ -68,9 +68,9 @@ function calculateDistanceKm(a: Coords, b: Coords): number {
   const x =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(a.lat * (Math.PI / 180)) *
-    Math.cos(b.lat * (Math.PI / 180)) *
-    Math.sin(dLon / 2) *
-    Math.sin(dLon / 2);
+      Math.cos(b.lat * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   return R * c;
 }
@@ -113,11 +113,7 @@ async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   return `Necoclí - GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
-function MapClickHandler({
-  onSelectDestination,
-}: {
-  onSelectDestination: (pos: Coords) => void;
-}) {
+function MapClickHandler({ onSelectDestination }: { onSelectDestination: (pos: Coords) => void }) {
   useMapEvents({
     click(e) {
       onSelectDestination({ lat: e.latlng.lat, lng: e.latlng.lng });

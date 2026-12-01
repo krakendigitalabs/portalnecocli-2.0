@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
-import { requireRole } from "@/lib/auth/server";
+import type { Metadata } from "next";
 import { StatsPanel } from "@/components/dashboards/merchant/stats-panel";
+import { requireRole } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Métricas y Estadísticas | Merchant Hub",

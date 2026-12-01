@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ATV_ROUTES } from "@/data/atv-routes";
 import { AtvRouteCard } from "@/components/tours/atv-route-card";
 import { Container } from "@/components/ui/container";
+import { ATV_ROUTES } from "@/data/atv-routes";
 import { parseTripSearchParams, type TripSearchParams } from "@/lib/utils/trip-search-params";
 
 export const metadata: Metadata = {
@@ -35,8 +35,8 @@ export default async function TourCuatrimotoPage({ searchParams }: TourCuatrimot
             <span className="text-yellow-300">Necoclí</span>
           </h1>
           <p className="text-lg md:text-xl text-white/85 max-w-2xl mx-auto leading-relaxed mb-8">
-            Vive una experiencia <strong className="text-yellow-200">inolvidable</strong> en cuatrimoto.
-            Recorre pantanos, veredas, playas y paisajes únicos de Necoclí.
+            Vive una experiencia <strong className="text-yellow-200">inolvidable</strong> en
+            cuatrimoto. Recorre pantanos, veredas, playas y paisajes únicos de Necoclí.
           </p>
 
           {/* Included badges */}
@@ -76,7 +76,8 @@ export default async function TourCuatrimotoPage({ searchParams }: TourCuatrimot
               <div>
                 <p className="font-bold text-blue-900 text-sm mb-1">Datos requeridos por piloto</p>
                 <p className="text-xs text-blue-700 leading-relaxed">
-                  Nombre completo, número de cédula y tipo de sangre (requeridos para la póliza de cada piloto).
+                  Nombre completo, número de cédula y tipo de sangre (requeridos para la póliza de
+                  cada piloto).
                 </p>
               </div>
             </div>
@@ -85,7 +86,8 @@ export default async function TourCuatrimotoPage({ searchParams }: TourCuatrimot
               <div>
                 <p className="font-bold text-green-900 text-sm mb-1">Pago del 50% para reservar</p>
                 <p className="text-xs text-green-700 leading-relaxed">
-                  Se reserva con el <strong>50% del valor total de la ruta</strong>. El saldo restante se paga el día del tour.
+                  Se reserva con el <strong>50% del valor total de la ruta</strong>. El saldo
+                  restante se paga el día del tour.
                 </p>
               </div>
             </div>
@@ -104,8 +106,8 @@ export default async function TourCuatrimotoPage({ searchParams }: TourCuatrimot
               Rutas Disponibles
             </h2>
             <p className="text-slate-500 max-w-xl mx-auto">
-              Desde recorridos familiares de 2 horas hasta aventuras extremas de pantano.
-              Todas las rutas incluyen equipamiento completo de seguridad.
+              Desde recorridos familiares de 2 horas hasta aventuras extremas de pantano. Todas las
+              rutas incluyen equipamiento completo de seguridad.
             </p>
           </div>
 

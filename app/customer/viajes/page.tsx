@@ -1,10 +1,10 @@
-import { getServerAuthSession } from "@/lib/auth/server";
-import { redirect } from "next/navigation";
 import { getFirestore } from "firebase-admin/firestore";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { SurfaceCard } from "@/components/ui/surface-card";
+import { getServerAuthSession } from "@/lib/auth/server";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
 import type { Ride } from "@/types/ride";
-import Link from "next/link";
-import { SurfaceCard } from "@/components/ui/surface-card";
 
 export default async function CustomerRidesPage() {
   const session = await getServerAuthSession();

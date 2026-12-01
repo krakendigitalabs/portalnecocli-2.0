@@ -1,10 +1,10 @@
 "use server";
 
+import { getFirestore } from "firebase-admin/firestore";
 import { redirect } from "next/navigation";
 import { awardLoyaltyStar } from "@/data/loyaltyService";
 import { getReservationById, markReservationAsPaid } from "@/data/reservationService";
 import { requireRole } from "@/lib/auth/server";
-import { getFirestore } from "firebase-admin/firestore";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
 
 export async function processSimulatedPayment(reservationId: string) {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PDFDocument, type PDFFont, type PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from "pdf-lib";
 
 export interface MaritimeTicketPassenger {
   name: string;
@@ -236,7 +236,11 @@ class TicketWriter {
     if (p.email) lines.push(`Correo: ${p.email}`);
     const badges: { label: string; bg: ReturnType<typeof rgb>; fg: ReturnType<typeof rgb> }[] = [];
     if (p.petFriendly)
-      badges.push({ label: "Viaja con Mascota (Pet Friendly)", bg: COLORS.violetBg, fg: COLORS.violet });
+      badges.push({
+        label: "Viaja con Mascota (Pet Friendly)",
+        bg: COLORS.violetBg,
+        fg: COLORS.violet,
+      });
     if (p.allergies)
       badges.push({ label: "Tiene Alergias declaradas", bg: COLORS.redBg, fg: COLORS.red });
 
@@ -278,7 +282,8 @@ class TicketWriter {
 
   paymentBox(title: string, rows: MaritimeTicketPaymentRow[]) {
     const note = "Para asegurar tu cupo, realiza un abono del 50% o más a la siguiente cuenta:";
-    const footer = "Envía el comprobante de pago al WhatsApp de la naviera para confirmar tu reserva.";
+    const footer =
+      "Envía el comprobante de pago al WhatsApp de la naviera para confirmar tu reserva.";
     const titleLines = wrapText(title.toUpperCase(), this.bold, 10, CONTENT_WIDTH - 32);
     const height = 36 + titleLines.length * 14 + 18 + rows.length * 22 + 22;
     this.ensureSpace(height + 10);
@@ -394,7 +399,7 @@ export async function generateMaritimeTicketPdf(data: MaritimeTicketData): Promi
   }
 
   w.sectionTitle("Pasajeros");
-  data.passengers.forEach((p, i) => w.passengerCard(i, p));
+  for (const [i, p] of data.passengers.entries()) w.passengerCard(i, p);
 
   w.paymentBox(data.paymentTitle, data.paymentRows);
 

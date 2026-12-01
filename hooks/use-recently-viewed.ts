@@ -14,7 +14,7 @@ export function useRecentlyViewed() {
       if (stored) {
         setViewedIds(JSON.parse(stored));
       }
-    } catch (e) {
+    } catch (_e) {
       console.warn("Failed to parse recently viewed items from localStorage.");
     }
   }, []);
@@ -27,7 +27,7 @@ export function useRecentlyViewed() {
 
       try {
         localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
-      } catch (e) {
+      } catch (_e) {
         console.warn("Failed to save recently viewed item to localStorage.");
       }
 

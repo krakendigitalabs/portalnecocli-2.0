@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useMemo, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 function Particles({ count = 250 }) {
@@ -55,7 +55,7 @@ function Particles({ count = 250 }) {
     const mouseY = (mouse.y * viewport.height) / 2;
 
     particles.forEach((particle, i) => {
-      let t = particle.factor + state.clock.elapsedTime * (particle.speed * 40);
+      const t = particle.factor + state.clock.elapsedTime * (particle.speed * 40);
 
       particle.y += particle.speed;
 
@@ -96,8 +96,8 @@ function Particles({ count = 250 }) {
       dummy.scale.set(scale, scale, scale);
 
       dummy.updateMatrix();
-      mesh.current!.setMatrixAt(i, dummy.matrix);
-      mesh.current!.setColorAt(i, particle.color);
+      mesh.current?.setMatrixAt(i, dummy.matrix);
+      mesh.current?.setColorAt(i, particle.color);
     });
 
     mesh.current.instanceMatrix.needsUpdate = true;

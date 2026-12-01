@@ -61,7 +61,7 @@ export function ReservationCalendar({ reservations }: Props) {
   const getStartOfDay = (dateString: string | undefined | null) => {
     if (!dateString) return 0;
     const d = new Date(dateString);
-    if (isNaN(d.getTime())) return 0;
+    if (Number.isNaN(d.getTime())) return 0;
     // Si viene como string '2026-09-18' localmente al hacer new Date puede desfasarse por horas,
     // extraemos explicitamente o confiamos en Date con UTC ajustado.
     // Lo más seguro es usar el año, mes y día de la fecha local
@@ -115,6 +115,7 @@ export function ReservationCalendar({ reservations }: Props) {
 
       <div className="flex items-center justify-between mb-4 bg-ink/5 p-2 rounded-2xl">
         <button
+          type="button"
           onClick={prevMonth}
           className="p-2 hover:bg-white rounded-xl transition-colors text-ink/70"
         >
@@ -124,6 +125,7 @@ export function ReservationCalendar({ reservations }: Props) {
           {monthNames[month]} {year}
         </span>
         <button
+          type="button"
           onClick={nextMonth}
           className="p-2 hover:bg-white rounded-xl transition-colors text-ink/70"
         >

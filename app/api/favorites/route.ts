@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { addFavorite, getCustomerFavorites, removeFavorite } from "@/data/favoriteService";
 import { getServerAuthSession } from "@/lib/auth/server";
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session?.user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session?.user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    if (!session?.user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 

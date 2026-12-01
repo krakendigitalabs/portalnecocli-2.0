@@ -84,6 +84,7 @@ function OrderModal({ order, onClose }: { order: ConciergeRequest; onClose: () =
             </span>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200"
           >
@@ -146,6 +147,7 @@ function OrderModal({ order, onClose }: { order: ConciergeRequest; onClose: () =
           {status === "pending" && (
             <>
               <button
+                type="button"
                 disabled={isPending}
                 onClick={() => handleStatusChange("cancelled")}
                 className="rounded-full border border-red-200 bg-red-50 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
@@ -153,6 +155,7 @@ function OrderModal({ order, onClose }: { order: ConciergeRequest; onClose: () =
                 ✗ Rechazar
               </button>
               <button
+                type="button"
                 disabled={isPending}
                 onClick={() => handleStatusChange("accepted")}
                 className="rounded-full bg-blue-600 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700 disabled:opacity-50"
@@ -163,6 +166,7 @@ function OrderModal({ order, onClose }: { order: ConciergeRequest; onClose: () =
           )}
           {status === "accepted" && (
             <button
+              type="button"
               disabled={isPending}
               onClick={() => handleStatusChange("in_progress")}
               className="col-span-2 rounded-full bg-purple-600 py-2.5 text-sm font-bold text-white shadow transition hover:bg-purple-700 disabled:opacity-50"
@@ -172,6 +176,7 @@ function OrderModal({ order, onClose }: { order: ConciergeRequest; onClose: () =
           )}
           {status === "in_progress" && (
             <button
+              type="button"
               disabled={isPending}
               onClick={() => handleStatusChange("completed")}
               className="col-span-2 rounded-full bg-teal-600 py-2.5 text-sm font-bold text-white shadow transition hover:bg-teal-700 disabled:opacity-50"

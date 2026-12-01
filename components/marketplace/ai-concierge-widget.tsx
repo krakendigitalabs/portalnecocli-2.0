@@ -1,13 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Coffee, Heart, MessageCircle, Send, X } from "lucide-react";
+import { CheckCircle2, Coffee, Heart, Send, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { ConciergeNudge } from "@/components/marketplace/concierge-nudge";
+import { useAuthSession } from "@/hooks/use-auth-session";
 import { ChatMessage, chatWithAlejandro } from "@/lib/actions/ai";
 import { submitConciergeRequest } from "@/lib/actions/concierge";
-import { useAuthSession } from "@/hooks/use-auth-session";
-import { ConciergeNudge } from "@/components/marketplace/concierge-nudge";
 
 export function AiConciergeWidget() {
   const { user } = useAuthSession();
@@ -35,8 +35,8 @@ export function AiConciergeWidget() {
   const [tipAmount, setTipAmount] = useState<string>("5000");
 
   const handleWompiPayment = () => {
-    const amountInCents = parseInt(tipAmount) * 100;
-    if (isNaN(amountInCents) || amountInCents <= 0) return;
+    const amountInCents = parseInt(tipAmount, 10) * 100;
+    if (Number.isNaN(amountInCents) || amountInCents <= 0) return;
 
     // Generar referencia única
     const reference = `PROPINA_ALEJANDRO_${Date.now()}`;
@@ -49,13 +49,10 @@ export function AiConciergeWidget() {
     window.open(wompiUrl, "_blank");
     setShowTipModal(false);
   };
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll cuando cambian los mensajes
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, showForm]);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   const handleSend = async (messageOverride?: string) => {
     const userMessage = (typeof messageOverride === "string" ? messageOverride : input).trim();
@@ -80,7 +77,7 @@ export function AiConciergeWidget() {
     try {
       const response = await chatWithAlejandro(messages, userMessage, user?.uid);
       setMessages([...newMessages, { role: "model", content: response }]);
-    } catch (error) {
+    } catch (_error) {
       setMessages([
         ...newMessages,
         {
@@ -194,6 +191,7 @@ export function AiConciergeWidget() {
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   className="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-colors shadow-[0_0_10px_rgba(239,68,68,0.5)] animate-pulse border border-red-400"
                   onClick={() => setShowTipModal(true)}
                   title="Dar propina al Conserje"
@@ -202,6 +200,7 @@ export function AiConciergeWidget() {
                   <span className="font-bold hidden sm:inline">Propina</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
                   className="text-emerald-100 hover:text-white transition-colors p-2 -mr-1"
                 >
@@ -225,6 +224,7 @@ export function AiConciergeWidget() {
                     className="bg-white w-full max-w-sm rounded-xl p-5 shadow-2xl relative"
                   >
                     <button
+                      type="button"
                       onClick={() => setShowTipModal(false)}
                       className="absolute top-3 right-3 text-gray-400 hover:text-gray-700"
                     >
@@ -257,6 +257,7 @@ export function AiConciergeWidget() {
                       <div className="flex gap-2 mt-2">
                         {[5000, 10000, 20000].map((amt) => (
                           <button
+                            type="button"
                             key={amt}
                             onClick={() => setTipAmount(amt.toString())}
                             className={`flex-1 py-1 text-xs font-medium rounded border transition-colors ${tipAmount === amt.toString() ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"}`}
@@ -268,6 +269,7 @@ export function AiConciergeWidget() {
                     </div>
 
                     <button
+                      type="button"
                       onClick={handleWompiPayment}
                       className="w-full bg-[#2733d1] hover:bg-[#1a239b] text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
                     >
@@ -340,6 +342,7 @@ export function AiConciergeWidget() {
               {showForm && (
                 <div className="bg-white border border-emerald-100 rounded-xl p-4 shadow-sm text-sm relative mt-2">
                   <button
+                    type="button"
                     onClick={() => setShowForm(false)}
                     className="absolute top-3 right-3 p-1 text-gray-400 hover:text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-full transition-colors"
                   >
@@ -440,6 +443,7 @@ export function AiConciergeWidget() {
                     rows={1}
                   />
                   <button
+                    type="button"
                     onClick={() => handleSend()}
                     disabled={!input.trim() || isLoading}
                     className="bg-emerald-600 text-white rounded-full p-2 h-[44px] w-[44px] flex items-center justify-center hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shrink-0 active:scale-95"

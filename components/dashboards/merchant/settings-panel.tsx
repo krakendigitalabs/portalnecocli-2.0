@@ -1,7 +1,7 @@
 "use client";
 
+import { AlertTriangle, Bell, CreditCard, Power, Save } from "lucide-react";
 import { useState } from "react";
-import { CreditCard, Power, Bell, Save, AlertTriangle } from "lucide-react";
 import { SurfaceCard } from "@/components/ui/surface-card";
 
 export function SettingsPanel() {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { WompiButton } from "@/components/checkout/wompi-button";
+import { useEffect, useState } from "react";
 import { generateWompiSignature } from "@/app/actions/wompi";
+import { WompiButton } from "@/components/checkout/wompi-button";
 
 const PREDEFINED_AMOUNTS = [20000, 50000, 100000];
 
@@ -39,6 +39,7 @@ export function WalletRecharge({ userId }: { userId: string }) {
       <div className="grid grid-cols-2 gap-3 mt-4 mb-6">
         {PREDEFINED_AMOUNTS.map((val) => (
           <button
+            type="button"
             key={val}
             onClick={() => setAmount(val)}
             className={`py-3 rounded-2xl font-bold transition-colors border ${
@@ -51,6 +52,7 @@ export function WalletRecharge({ userId }: { userId: string }) {
           </button>
         ))}
         <button
+          type="button"
           className="bg-white/5 text-white/50 border border-white/5 py-3 rounded-2xl font-bold opacity-50 cursor-not-allowed"
           disabled
         >

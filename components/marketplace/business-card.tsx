@@ -9,7 +9,6 @@ export function BusinessCard({ business }: { business: any }) {
 
   return (
     <div className="group relative bg-white rounded-[32px] overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-      
       {/* IMAGEN OPTIMIZADA: object-contain + fondo oscuro para evitar cortes de logos */}
       <div className="relative w-full h-[220px] md:h-[260px] bg-slate-900 rounded-t-[32px] overflow-hidden flex items-center justify-center p-6">
         <Image
@@ -26,7 +25,7 @@ export function BusinessCard({ business }: { business: any }) {
           <div className="flex justify-between items-start mb-2">
             <h3 className="text-xl font-bold text-ink leading-tight">{business?.name}</h3>
           </div>
-          
+
           <p className="text-sm text-slate-500 mb-4 line-clamp-2">{business?.description}</p>
 
           <div className="flex items-center gap-2 mb-6">
@@ -36,8 +35,9 @@ export function BusinessCard({ business }: { business: any }) {
           </div>
         </div>
 
-        <button 
-          onClick={() => setIsModalOpen(true)} 
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
           className="w-full py-3 bg-ink text-white rounded-2xl font-bold text-sm hover:bg-teal transition-colors shadow-sm"
         >
           Agendar Servicio

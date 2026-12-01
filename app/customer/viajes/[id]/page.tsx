@@ -1,6 +1,6 @@
-import { getServerAuthSession } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 import { RideTrackingClient } from "@/components/rides/ride-tracking-client";
+import { getServerAuthSession } from "@/lib/auth/server";
 
 export default async function RideTrackingPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

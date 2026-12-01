@@ -8,8 +8,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { type BookingResponse, processBookingRequest } from "@/lib/actions/booking";
-import { BookingRequestSchema } from "@/lib/validations/schemas";
 import type { TripPrefill } from "@/lib/utils/trip-search-params";
+import { BookingRequestSchema } from "@/lib/validations/schemas";
 
 // Extraemos el tipo base de Zod pero modificamos date para el formulario (viene como string en HTML)
 const FormSchema = BookingRequestSchema.extend({
@@ -101,7 +101,7 @@ export function BookingForm({
           window.location.href = result.whatsappLink!;
         }, 1500);
       }
-    } catch (error) {
+    } catch (_error) {
       setResponse({ success: false, message: "Ocurrió un error de conexión." });
     } finally {
       setIsSubmitting(false);
@@ -286,26 +286,26 @@ export function BookingForm({
             )}
           </div>
 
-        {!(selectedOption?.priceUnit === "per_person") && (
-          <div>
-            <label
-              htmlFor="days"
-              className="block text-xs font-bold text-ink/70 uppercase tracking-widest mb-1.5"
-            >
-              Días / Noches
-            </label>
-            <input
-              id="days"
-              type="number"
-              min={1}
-              {...register("days", { valueAsNumber: true })}
-              className="w-full h-12 px-4 rounded-xl border border-ink/10 bg-white focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition-all"
-            />
-            {errors.days && (
-              <p className="text-coral text-xs mt-1 font-medium">{errors.days.message}</p>
-            )}
-          </div>
-        )}
+          {!(selectedOption?.priceUnit === "per_person") && (
+            <div>
+              <label
+                htmlFor="days"
+                className="block text-xs font-bold text-ink/70 uppercase tracking-widest mb-1.5"
+              >
+                Días / Noches
+              </label>
+              <input
+                id="days"
+                type="number"
+                min={1}
+                {...register("days", { valueAsNumber: true })}
+                className="w-full h-12 px-4 rounded-xl border border-ink/10 bg-white focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition-all"
+              />
+              {errors.days && (
+                <p className="text-coral text-xs mt-1 font-medium">{errors.days.message}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <label

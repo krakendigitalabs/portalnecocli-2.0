@@ -1,8 +1,8 @@
 "use client";
 
-import { SurfaceCard } from "@/components/ui/surface-card";
-import { updateDriverStatusAction } from "@/app/actions/drivers";
 import { useState } from "react";
+import { updateDriverStatusAction } from "@/app/actions/drivers";
+import { SurfaceCard } from "@/components/ui/surface-card";
 
 export function AllDriversPanel({ drivers }: { drivers: any[] }) {
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -48,6 +48,7 @@ export function AllDriversPanel({ drivers }: { drivers: any[] }) {
                     Saldo: ${driver.wallet_balance || 0}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleStatus(driver.id, "rejected")}
                     disabled={loadingId === driver.id}
                     className="text-[10px] text-red-500 uppercase font-bold hover:underline disabled:opacity-50"
@@ -86,6 +87,7 @@ export function AllDriversPanel({ drivers }: { drivers: any[] }) {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleStatus(driver.id, "active")}
                   disabled={loadingId === driver.id}
                   className="text-[10px] text-teal uppercase font-bold hover:underline disabled:opacity-50"

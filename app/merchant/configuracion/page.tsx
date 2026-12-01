@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { Settings } from "lucide-react";
-import { requireRole } from "@/lib/auth/server";
+import type { Metadata } from "next";
 import { SettingsPanel } from "@/components/dashboards/merchant/settings-panel";
+import { requireRole } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Configuración | Merchant Hub",

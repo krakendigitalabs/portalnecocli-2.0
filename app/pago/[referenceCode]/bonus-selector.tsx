@@ -65,6 +65,7 @@ export function BonusSelector({
               <p className="text-xs text-ink/60">{bonus.description}</p>
             </div>
             <button
+              type="button"
               onClick={() => handleApply(bonus.id)}
               disabled={isApplying}
               className="shrink-0 bg-ink text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-ink/80 transition-colors disabled:opacity-50 flex items-center gap-2"
