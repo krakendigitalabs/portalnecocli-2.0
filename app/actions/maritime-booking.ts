@@ -2,7 +2,10 @@
 
 import { z } from "zod";
 import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+import { reportSystemError } from "@/lib/observability/error-reporter";
 import { generateMaritimeTicketPdf } from "@/lib/pdf/maritime-ticket-pdf";
+
+const PORTAL_EMAIL = process.env.PORTAL_NOTIFICATION_EMAIL || "portalnecocli@gmail.com";
 
 const PassengerSchema = z.object({
   name: z.string().min(2, "Nombre del pasajero requerido (mínimo 2 caracteres)"),
@@ -198,7 +201,16 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
         ? process.env.CARIBE_SAS_EMAIL || "operadormaritimocaribesas@gmail.com"
         : process.env.SOL_PLAYA_EMAIL || "reservastransportessolyplaya@gmail.com";
 
-    if (process.env.RESEND_API_KEY && firstPassengerEmail) {
+    // El correo del cliente es opcional: portal y naviera se notifican siempre.
+    if (!process.env.RESEND_API_KEY) {
+      console.error("[MaritimeBooking] RESEND_API_KEY no configurada: no se enviaron correos.");
+      await reportSystemError({
+        source: "server",
+        error: new Error(`RESEND_API_KEY ausente; reserva ${ticketId} sin notificaciones`),
+        route: "/reservas-maritimas",
+        method: "processMaritimeBooking",
+      });
+    } else {
       try {
         const { Resend } = await import("resend");
         const resend = new Resend(process.env.RESEND_API_KEY);
@@ -244,6 +256,7 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
   <p style="font-size:12px;color:#4ade80;margin:12px 0 0;">⚠️ Envía el comprobante de pago al WhatsApp de la naviera para confirmar tu reserva.</p>
 </div>`;
 
+        // Si el PDF falla, los correos se envían igual sin adjunto.
         const ticketPdf = await generateMaritimeTicketPdf({
           ticketId,
           operatorName,
@@ -272,14 +285,13 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
                 { label: "Número de Llave", value: "0048072607", highlight: true },
                 { label: "A nombre de", value: "Transportes Sol y Playa S.A.S." },
               ],
+        }).catch((pdfErr: unknown) => {
+          console.error("[MaritimeBooking] Falló la generación del PDF:", pdfErr);
+          return null;
         });
 
-        await resend.emails.send({
-          from: "Portal Necoclí <reservas@portalnecocli.com>",
-          to: [firstPassengerEmail, "portalnecocli@gmail.com", operatorEmail],
-          replyTo: firstPassengerEmail,
-          subject: `🎟️ Tu Pre-reserva Marítima confirmada - ${ticketId} - ${operatorName}`,
-          html: `
+        const subjectBase = `Pre-reserva Marítima ${ticketId} - ${operatorName}`;
+        const html = `
 <div style="font-family:'Inter',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;padding:32px;border:1px solid #e2e8f0;border-radius:16px;">
   <div style="text-align:center;margin-bottom:28px;">
     <h1 style="color:#0369a1;margin:0;font-size:26px;font-weight:800;">Portal Necoclí</h1>
@@ -315,17 +327,68 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
   </div>
   <p style="font-size:14px;color:#64748b;text-align:center;">Te esperamos en el muelle. Gracias por elegir <a href="https://portalnecocli.com" style="color:#0ea5e9;text-decoration:none;font-weight:600;">Portal Necoclí</a>.</p>
   <p style="font-size:12px;color:#94a3b8;text-align:center;margin-top:8px;">Gestionado por Kraken Digital Labs · portalnecocli.com</p>
-</div>`,
-          attachments: [
-            {
-              filename: `tiquete-${ticketId}.pdf`,
-              content: Buffer.from(ticketPdf).toString("base64"),
-              contentType: "application/pdf",
-            },
-          ],
-        });
+</div>`;
+
+        const attachments = ticketPdf
+          ? [
+              {
+                filename: `tiquete-${ticketId}.pdf`,
+                content: Buffer.from(ticketPdf).toString("base64"),
+                contentType: "application/pdf",
+              },
+            ]
+          : undefined;
+
+        // Un envío por destinatario: si uno falla, los demás no se ven afectados.
+        const deliveries = [
+          ...(firstPassengerEmail
+            ? [
+                {
+                  audience: "cliente",
+                  to: firstPassengerEmail,
+                  subject: `🎟️ Tu Pre-reserva Marítima confirmada - ${ticketId} - ${operatorName}`,
+                },
+              ]
+            : []),
+          { audience: "portal", to: PORTAL_EMAIL, subject: `📥 Nueva ${subjectBase}` },
+          { audience: "naviera", to: operatorEmail, subject: `📥 Nueva ${subjectBase}` },
+        ];
+
+        const results = await Promise.allSettled(
+          deliveries.map(async ({ audience, to, subject }) => {
+            const { error } = await resend.emails.send({
+              from: "Portal Necoclí <reservas@portalnecocli.com>",
+              to: [to],
+              ...(firstPassengerEmail ? { replyTo: firstPassengerEmail } : {}),
+              subject,
+              html,
+              ...(attachments ? { attachments } : {}),
+            });
+            if (error) {
+              throw new Error(`Resend (${audience}): ${error.name} - ${error.message}`);
+            }
+          }),
+        );
+
+        for (const result of results) {
+          if (result.status === "rejected") {
+            console.error("[MaritimeBooking] Falló el envío de correo:", result.reason);
+            await reportSystemError({
+              source: "server",
+              error: result.reason,
+              route: "/reservas-maritimas",
+              method: `processMaritimeBooking:${ticketId}`,
+            });
+          }
+        }
       } catch (emailErr) {
-        console.warn("[MaritimeBooking] Failed to send email:", emailErr);
+        console.error("[MaritimeBooking] Error inesperado enviando correos:", emailErr);
+        await reportSystemError({
+          source: "server",
+          error: emailErr,
+          route: "/reservas-maritimas",
+          method: `processMaritimeBooking:${ticketId}`,
+        });
       }
     }
 
