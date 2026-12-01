@@ -167,6 +167,8 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
 
       for (const url of webhookUrls) {
         if (!url) continue;
+        // La URL es un secreto: en logs y alertas solo se muestra un sufijo.
+        const urlLabel = `…${url.slice(-8)}`;
         try {
           const res = await fetch(url, {
             method: "POST",
@@ -174,22 +176,37 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
               "Content-Type": "application/json",
             },
             body: JSON.stringify(googleSheetsPayload),
+            signal: AbortSignal.timeout(15000),
           });
 
           const textResponse = await res.text();
           console.log(`[MaritimeBooking] GS Response (${res.status}):`, textResponse);
 
-          if (!res.ok) {
-            console.error(
-              `[MaritimeBooking] Google Sheets webhook error at ${url} : ${res.status}`,
+          // Apps Script responde 200 con HTML cuando el script falla o el acceso no es público.
+          const looksLikeHtml = /^\s*</.test(textResponse);
+          if (!res.ok || looksLikeHtml) {
+            throw new Error(
+              `Webhook Google Sheets ${urlLabel} respondió ${res.status}: ${textResponse.slice(0, 120)}`,
             );
           }
         } catch (err) {
-          console.warn("[MaritimeBooking] Failed to call webhook", url, err);
+          console.error("[MaritimeBooking] Falló el webhook de Google Sheets", urlLabel, err);
+          await reportSystemError({
+            source: "server",
+            error: err instanceof Error ? err : new Error(String(err)),
+            route: "/reservas-maritimas",
+            method: `sheetsWebhook:${ticketId}`,
+          });
         }
       }
     } else {
-      console.warn("[MaritimeBooking] GOOGLE_SHEETS_WEBHOOK_URL not configured — sync skipped.");
+      console.error("[MaritimeBooking] Webhook de Google Sheets no configurado: sync omitido.");
+      await reportSystemError({
+        source: "server",
+        error: new Error(`Sin webhook de Sheets para ${validatedData.operator}; ${ticketId}`),
+        route: "/reservas-maritimas",
+        method: "sheetsWebhook",
+      });
     }
 
     // 5. Send emails
