@@ -9,7 +9,7 @@ import {
 } from "@/lib/routing/subdomains";
 
 // Preparación para Fase 5: Validación de tokens de sesión Firebase en el Edge
-async function verifyFirebaseToken(token: string) {
+async function _verifyFirebaseToken(token: string) {
   try {
     const JWKS = createRemoteJWKSet(
       new URL(
@@ -21,7 +21,7 @@ async function verifyFirebaseToken(token: string) {
       audience: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     });
     return payload;
-  } catch (error) {
+  } catch (_error) {
     return null;
   }
 }

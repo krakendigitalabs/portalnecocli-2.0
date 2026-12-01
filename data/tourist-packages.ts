@@ -38,8 +38,7 @@ export const touristPackages = [
   {
     id: "alojamiento-piscina-comidas",
     title: "Sabor & Sol Sin Preocupaciones",
-    description:
-      "Día de sol con transporte, almuerzo, acceso a piscina y playa privada.",
+    description: "Día de sol con transporte, almuerzo, acceso a piscina y playa privada.",
     images: [
       "https://res.cloudinary.com/dr50ioh9h/image/upload/v1793396944/Captura_de_pantalla_2026-10-30_163742_bmlwfd.png",
       "https://res.cloudinary.com/dr50ioh9h/image/upload/v1793396920/Captura_de_pantalla_2026-10-30_163711_pabdef.png",

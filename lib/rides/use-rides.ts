@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { collection, query, onSnapshot, orderBy, where } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { useEffect, useRef, useState } from "react";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import type { Ride } from "@/types/ride";
 
@@ -95,7 +95,7 @@ export function useAvailableRides(driverId: string) {
         }
         prevCountRef.current = openCount;
       },
-      (error) => {
+      (_error) => {
         // Silenciamos el error en consola para evitar el overlay rojo de Next.js en desarrollo.
         // Firebase devolverá 'Missing or insufficient permissions' si el conductor no está activo.
         setLoading(false);
@@ -148,7 +148,7 @@ export function useCustomerRides(clientUid: string | undefined) {
               setRides(customerRides);
               setLoading(false);
             },
-            (error) => {
+            (_error) => {
               setLoading(false);
             },
           );

@@ -66,6 +66,7 @@ export function MerchantSidebar() {
 
         {/* Toggle colapso */}
         <button
+          type="button"
           onClick={() => setCollapsed((c) => !c)}
           className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink/40 transition hover:bg-ink/8 hover:text-ink"
           aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}

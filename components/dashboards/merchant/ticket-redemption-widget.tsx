@@ -99,6 +99,7 @@ export function TicketRedemptionWidget() {
             disabled={state === "loading" || state === "redeemed"}
           />
           <button
+            type="button"
             onClick={handleSearch}
             disabled={state === "loading" || !code.trim() || state === "redeemed"}
             className="flex items-center gap-2 rounded-2xl bg-teal text-white px-5 py-3 font-bold min-h-[56px] transition hover:bg-teal/90 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -159,6 +160,7 @@ export function TicketRedemptionWidget() {
 
             <div className="flex gap-3 pt-2">
               <button
+                type="button"
                 onClick={handleRedeem}
                 className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-teal text-white px-5 py-3.5 font-bold text-sm min-h-[52px] transition hover:bg-teal/90 active:scale-95"
               >
@@ -166,6 +168,7 @@ export function TicketRedemptionWidget() {
                 Confirmar Servicio y Liberar Fondos
               </button>
               <button
+                type="button"
                 onClick={handleReset}
                 className="rounded-2xl border border-ink/10 px-4 py-3.5 text-sm font-semibold text-ink/50 min-h-[52px] transition hover:bg-ink/5"
               >
@@ -191,6 +194,7 @@ export function TicketRedemptionWidget() {
               cliente.
             </p>
             <button
+              type="button"
               onClick={handleReset}
               className="text-sm font-semibold text-amber-700 underline"
             >
@@ -220,6 +224,7 @@ export function TicketRedemptionWidget() {
               saldo.
             </p>
             <button
+              type="button"
               onClick={handleReset}
               className="rounded-full bg-teal text-white px-6 py-3 font-bold text-sm transition hover:bg-teal/90"
             >
@@ -238,7 +243,11 @@ export function TicketRedemptionWidget() {
           >
             <AlertCircle className="h-8 w-8 text-red-500 mx-auto" />
             <p className="font-bold text-red-700">{errorMsg}</p>
-            <button onClick={handleReset} className="text-sm font-semibold text-red-600 underline">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-sm font-semibold text-red-600 underline"
+            >
               Intentar de nuevo
             </button>
           </motion.div>

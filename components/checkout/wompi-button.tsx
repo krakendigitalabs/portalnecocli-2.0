@@ -79,7 +79,7 @@ export function WompiButton({
         }
       }, 100);
     }
-  }, [reference, amountInCents, currency, redirectUrl, signature]);
+  }, [reference, amountInCents, currency, signature]);
 
   if (error) {
     return (
@@ -99,6 +99,7 @@ export function WompiButton({
         </div>
       ) : (
         <button
+          type="button"
           onClick={(e) => {
             e.preventDefault();
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,7 +107,7 @@ export function WompiButton({
               console.log("Wompi Result:", result);
               // Wompi devuelve la transacción aquí.
               // Redirigimos manualmente al usuario a su ticket!
-              if (result && result.transaction) {
+              if (result?.transaction) {
                 window.location.href = redirectUrl;
               }
             });

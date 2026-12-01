@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 
 /**
  * Genera la firma de integridad para el Widget de Wompi.

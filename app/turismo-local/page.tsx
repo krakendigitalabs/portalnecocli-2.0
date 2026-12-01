@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Metadata } from "next";
+import Link from "next/link";
 import { ChatbotTriggerButton } from "@/components/ui/chatbot-trigger-button";
 
 export const metadata: Metadata = {
@@ -20,8 +20,8 @@ export default function TurismoLocalPage() {
           Turismo Local & Movilidad
         </h1>
         <p className="text-lg text-ink/70 max-w-2xl mx-auto">
-          La primera red inteligente de transporte y domicilios en Necoclí. Conectamos a
-          turistas y locales con mototaxis, motocarros y lanchas de manera segura, rápida y justa.
+          La primera red inteligente de transporte y domicilios en Necoclí. Conectamos a turistas y
+          locales con mototaxis, motocarros y lanchas de manera segura, rápida y justa.
         </p>
       </div>
 
@@ -34,9 +34,9 @@ export default function TurismoLocalPage() {
           </div>
           <h2 className="text-2xl font-bold text-ink mb-3">Afíliate como Conductor</h2>
           <p className="text-ink/60 mb-8 flex-1 text-sm">
-            ¿Tienes un motocarro, mototaxi, lancha, chiva o campero? Únete a nuestro servicio de turismo inteligente, recibe carreras
-            directo en tu celular y aumenta tus ingresos diarios trabajando con portal necocli.
-
+            ¿Tienes un motocarro, mototaxi, lancha, chiva o campero? Únete a nuestro servicio de
+            turismo inteligente, recibe carreras directo en tu celular y aumenta tus ingresos
+            diarios trabajando con portal necocli.
           </p>
           <Link
             href="/conductores"

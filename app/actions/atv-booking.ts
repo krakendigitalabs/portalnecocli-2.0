@@ -8,9 +8,7 @@ const RiderSchema = z.object({
   fullName: z.string().min(3, "Nombre completo requerido (mínimo 3 caracteres)"),
   cedula: z.string().min(5, "Número de cédula requerido"),
   bloodType: z.string().min(1, "Tipo de sangre requerido"),
-  phone: z
-    .union([z.string(), z.undefined(), z.null()])
-    .transform((val) => val ?? ""),
+  phone: z.union([z.string(), z.undefined(), z.null()]).transform((val) => val ?? ""),
   email: z
     .union([z.string().email("Correo inválido"), z.literal(""), z.undefined(), z.null()])
     .transform((val) => val ?? ""),
@@ -113,7 +111,8 @@ export async function processAtvBooking(formData: AtvBookingServerInput) {
     };
 
     // Enviar a Google Sheets
-    const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_ATV ?? process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+    const webhookUrl =
+      process.env.GOOGLE_SHEETS_WEBHOOK_ATV ?? process.env.GOOGLE_SHEETS_WEBHOOK_URL;
     if (webhookUrl) {
       const urls = webhookUrl.split(",").map((u) => u.trim());
       for (const url of urls) {

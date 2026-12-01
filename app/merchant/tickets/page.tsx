@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { QrCode } from "lucide-react";
-import { requireRole } from "@/lib/auth/server";
+import type { Metadata } from "next";
 import { TicketRedemptionWidget } from "@/components/dashboards/merchant/ticket-redemption-widget";
+import { requireRole } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Redención de Tickets | Merchant Hub · Portal Necoclí",

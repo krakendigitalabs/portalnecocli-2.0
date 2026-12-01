@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { ChevronLeft, Grid, Heart, Share } from "lucide-react";
 import Image from "next/image";
-import { Grid, Heart, Share, ChevronLeft } from "lucide-react";
-import { cn } from "@/lib/utils/cn";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { cn } from "@/lib/utils/cn";
 
 interface BusinessHeroGalleryProps {
   name: string;
@@ -13,7 +13,7 @@ interface BusinessHeroGalleryProps {
 }
 
 export function BusinessHeroGallery({ name, mainImage, gallery = [] }: BusinessHeroGalleryProps) {
-  const router = useRouter();
+  const _router = useRouter();
   const [showAll, setShowAll] = useState(false);
 
   // Combinamos la imagen principal con las de la galería, eliminando duplicados si los hay
@@ -27,6 +27,7 @@ export function BusinessHeroGallery({ name, mainImage, gallery = [] }: BusinessH
       <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
         <div className="sticky top-0 z-10 flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b">
           <button
+            type="button"
             onClick={() => setShowAll(false)}
             className="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 rounded-full transition-colors font-medium text-sm"
           >
@@ -34,10 +35,10 @@ export function BusinessHeroGallery({ name, mainImage, gallery = [] }: BusinessH
             Volver
           </button>
           <div className="flex gap-2">
-            <button className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+            <button type="button" className="p-2 hover:bg-slate-100 rounded-full transition-colors">
               <Share className="w-5 h-5" />
             </button>
-            <button className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+            <button type="button" className="p-2 hover:bg-slate-100 rounded-full transition-colors">
               <Heart className="w-5 h-5" />
             </button>
           </div>
@@ -71,10 +72,16 @@ export function BusinessHeroGallery({ name, mainImage, gallery = [] }: BusinessH
     <div className="relative w-full max-w-7xl mx-auto">
       {/* Botones flotantes (Mobile) */}
       <div className="absolute top-4 right-4 z-10 flex gap-2 md:hidden">
-        <button className="p-2.5 bg-white shadow-md rounded-full text-slate-700 hover:text-rose-500 transition-colors">
+        <button
+          type="button"
+          className="p-2.5 bg-white shadow-md rounded-full text-slate-700 hover:text-rose-500 transition-colors"
+        >
           <Share className="w-4 h-4" />
         </button>
-        <button className="p-2.5 bg-white shadow-md rounded-full text-slate-700 hover:text-rose-500 transition-colors">
+        <button
+          type="button"
+          className="p-2.5 bg-white shadow-md rounded-full text-slate-700 hover:text-rose-500 transition-colors"
+        >
           <Heart className="w-4 h-4" />
         </button>
       </div>
@@ -140,6 +147,7 @@ export function BusinessHeroGallery({ name, mainImage, gallery = [] }: BusinessH
         {/* Botón flotante para ver todas */}
         {allImages.length > 1 && (
           <button
+            type="button"
             onClick={() => setShowAll(true)}
             className="absolute bottom-6 right-6 z-20 flex items-center gap-2 bg-white px-4 py-2 rounded-lg font-medium text-sm shadow-md hover:scale-105 transition-transform border border-slate-200"
           >

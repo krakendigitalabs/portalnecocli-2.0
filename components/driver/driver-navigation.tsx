@@ -1,9 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
+import { History, Home, User, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { Home, History, Wallet, User } from "lucide-react";
 
 export function DriverNavigation() {
   const pathname = usePathname();

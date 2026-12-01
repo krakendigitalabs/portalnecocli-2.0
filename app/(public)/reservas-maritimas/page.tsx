@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import {
   AlertTriangle,
   Ban,
@@ -10,6 +9,7 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
+import type { Metadata } from "next";
 import { MaritimeBookingWidget } from "@/components/marketplace/maritime-booking-widget";
 import { NavierasShowcase } from "@/components/marketplace/navieras-showcase";
 import { parseTripSearchParams, type TripSearchParams } from "@/lib/utils/trip-search-params";
@@ -35,8 +35,7 @@ const BOOKING_HIGHLIGHTS = [
   {
     icon: Ticket,
     title: "1. Pre-reserva en línea",
-    description:
-      "Registras tu solicitud digital en el portal al instante y sin costo previo.",
+    description: "Registras tu solicitud digital en el portal al instante y sin costo previo.",
   },
   {
     icon: PhoneCall,
@@ -69,7 +68,8 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
           Navega hacia el Paraíso
         </h1>
         <p className="text-lg md:text-xl text-slate-700 max-w-3xl mx-auto font-medium leading-relaxed">
-          Reserva tu viaje marítimo desde Necoclí con seguridad y confort absoluto. Alianza oficial de confianza turística con las mejores navieras de la región.
+          Reserva tu viaje marítimo desde Necoclí con seguridad y confort absoluto. Alianza oficial
+          de confianza turística con las mejores navieras de la región.
         </p>
       </header>
 
@@ -113,13 +113,21 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
                 Protocolo Oficial de Pre-reserva y Confirmación de Cupo
               </p>
               <p>
-                Al generar su tiquete en el portal, usted registra una <strong>pre-reserva</strong>. Posteriormente, un asesor de la naviera seleccionada se comunicará directamente con usted para <strong>asentar y verificar los datos</strong> de los pasajeros.
+                Al generar su tiquete en el portal, usted registra una <strong>pre-reserva</strong>.
+                Posteriormente, un asesor de la naviera seleccionada se comunicará directamente con
+                usted para <strong>asentar y verificar los datos</strong> de los pasajeros.
               </p>
               <p>
-                <strong>Para asegurar su cupo de manera definitiva:</strong> Debe realizar el pago a las <strong>cuentas oficiales suministradas por la naviera</strong>. A diferencia del pago en taquilla —donde es altamente probable que los puestos se agoten antes de su llegada debido a la alta afluencia—, el pago bancario anticipado con la naviera garantiza al 100% su abordaje en la embarcación.
+                <strong>Para asegurar su cupo de manera definitiva:</strong> Debe realizar el pago a
+                las <strong>cuentas oficiales suministradas por la naviera</strong>. A diferencia
+                del pago en taquilla —donde es altamente probable que los puestos se agoten antes de
+                su llegada debido a la alta afluencia—, el pago bancario anticipado con la naviera
+                garantiza al 100% su abordaje en la embarcación.
               </p>
               <p className="text-xs text-slate-500 pt-1 border-t border-slate-100">
-                Las tarifas para menores de edad indican que niños a partir de los 2 años cumplidos deben cancelar tarifa plena por disposiciones y pólizas marítimas obligatorias de la DIMAR.
+                Las tarifas para menores de edad indican que niños a partir de los 2 años cumplidos
+                deben cancelar tarifa plena por disposiciones y pólizas marítimas obligatorias de la
+                DIMAR.
               </p>
             </div>
           </div>
@@ -175,7 +183,9 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
             {/* Franja Base Náutica */}
             <div className="rounded-2xl bg-rose-600 px-5 py-4 text-center text-white shadow-sm">
               <p className="text-sm sm:text-base font-medium leading-relaxed">
-                <strong className="font-black uppercase tracking-wide">La Base Náutica</strong> es el único lugar autorizado para zarpe de embarcaciones de transporte público de pasajeros.
+                <strong className="font-black uppercase tracking-wide">La Base Náutica</strong> es
+                el único lugar autorizado para zarpe de embarcaciones de transporte público de
+                pasajeros.
               </p>
             </div>
 
@@ -186,7 +196,8 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
                   Campaña oficial de seguridad marítima
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-slate-700 mt-0.5">
-                  Dirección General Marítima (DIMAR · Autoridad Marítima Colombiana) · Alcaldía de Necoclí
+                  Dirección General Marítima (DIMAR · Autoridad Marítima Colombiana) · Alcaldía de
+                  Necoclí
                 </p>
               </div>
 
@@ -208,7 +219,10 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
       </section>
 
       {/* Información Legal y Corporativa */}
-      <section aria-label="Información legal y corporativa" className="max-w-4xl mx-auto mt-12 pt-10 border-t border-slate-200">
+      <section
+        aria-label="Información legal y corporativa"
+        className="max-w-4xl mx-auto mt-12 pt-10 border-t border-slate-200"
+      >
         <details className="group">
           <summary className="text-lg sm:text-xl font-bold text-slate-900 cursor-pointer flex items-center justify-between gap-4 list-none [&::-webkit-details-marker]:hidden bg-white border border-slate-200 hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 p-5 rounded-2xl shadow-sm transition-colors">
             <span>Información Legal y Corporativa</span>
@@ -224,14 +238,19 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
 
           <div className="prose prose-sm max-w-none text-slate-700 bg-white border border-t-0 border-slate-200 rounded-b-2xl -mt-2 pt-6 px-6 pb-6 font-medium leading-relaxed">
             <p>
-              <strong className="text-slate-900">Proyecto de Confianza Turística:</strong> Este servicio de reserva es operado tecnológicamente por Kraken Digital Labs a través de Portal Necoclí, actuando como corredor tecnológico.
+              <strong className="text-slate-900">Proyecto de Confianza Turística:</strong> Este
+              servicio de reserva es operado tecnológicamente por Kraken Digital Labs a través de
+              Portal Necoclí, actuando como corredor tecnológico.
             </p>
             <p>
-              El servicio de transporte marítimo es responsabilidad directa y exclusiva de nuestras navieras aliadas, quienes cuentan con todos los permisos y pólizas exigidas por la Capitanía de Puerto y la Dirección General Marítima (DIMAR):
+              El servicio de transporte marítimo es responsabilidad directa y exclusiva de nuestras
+              navieras aliadas, quienes cuentan con todos los permisos y pólizas exigidas por la
+              Capitanía de Puerto y la Dirección General Marítima (DIMAR):
             </p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
               <li>
-                <strong className="text-slate-900">Transporte Marítimo Sol y Playa S.A.S</strong> — NIT: 901797992-1
+                <strong className="text-slate-900">Transporte Marítimo Sol y Playa S.A.S</strong> —
+                NIT: 901797992-1
               </li>
               <li>
                 <strong className="text-slate-900">El Caribe S.A.S</strong> — NIT: 901000756-8
@@ -239,21 +258,34 @@ export default async function ReservasMaritimasPage({ searchParams }: ReservasMa
             </ul>
             <div className="mt-5 pt-4 border-t border-slate-200/80 space-y-3">
               <p>
-                <strong className="text-slate-900">Paso 1 (Pre-reserva):</strong> Al generar su tiquete en el portal, usted registra una <strong>pre-reserva</strong> de viaje de manera inmediata.
+                <strong className="text-slate-900">Paso 1 (Pre-reserva):</strong> Al generar su
+                tiquete en el portal, usted registra una <strong>pre-reserva</strong> de viaje de
+                manera inmediata.
               </p>
               <p>
-                <strong className="text-slate-900">Paso 2 (Asentamiento de Datos):</strong> Posteriormente, un asesor de la naviera asignada se comunicará con usted directamente para verificar los datos de los pasajeros, coordinar detalles del zarpe y formalizar la reserva.
+                <strong className="text-slate-900">Paso 2 (Asentamiento de Datos):</strong>{" "}
+                Posteriormente, un asesor de la naviera asignada se comunicará con usted
+                directamente para verificar los datos de los pasajeros, coordinar detalles del zarpe
+                y formalizar la reserva.
               </p>
               <div className="not-prose p-4 bg-amber-50/90 border border-amber-200/90 rounded-xl text-amber-950 text-xs sm:text-sm leading-relaxed">
                 <p className="font-bold text-amber-900 mb-1 flex items-center gap-1.5">
                   <span>⚠️</span> Garantía de Cupo: Pago a Cuentas Oficiales vs. Pago en Taquilla
                 </p>
                 <p>
-                  Si realiza el pago a las <strong>cuentas bancarias oficiales que le suministre la naviera</strong>, su cupo queda <strong>100% asegurado y confirmado</strong> en la embarcación. Por el contrario, si opta por pagar de manera presencial en la taquilla el día del viaje, <strong>es muy probable que los puestos se hayan agotado</strong> antes de su llegada a la taquilla debido a la alta afluencia de pasajeros hacia el Golfo de Urabá.
+                  Si realiza el pago a las{" "}
+                  <strong>cuentas bancarias oficiales que le suministre la naviera</strong>, su cupo
+                  queda <strong>100% asegurado y confirmado</strong> en la embarcación. Por el
+                  contrario, si opta por pagar de manera presencial en la taquilla el día del viaje,{" "}
+                  <strong>es muy probable que los puestos se hayan agotado</strong> antes de su
+                  llegada a la taquilla debido a la alta afluencia de pasajeros hacia el Golfo de
+                  Urabá.
                 </p>
               </div>
               <p className="text-xs text-slate-600 mb-0">
-                Las tarifas para menores de edad indican que niños a partir de los 2 años cumplidos deben cancelar tarifa plena por disposiciones y pólizas marítimas obligatorias de la DIMAR.
+                Las tarifas para menores de edad indican que niños a partir de los 2 años cumplidos
+                deben cancelar tarifa plena por disposiciones y pólizas marítimas obligatorias de la
+                DIMAR.
               </p>
             </div>
           </div>

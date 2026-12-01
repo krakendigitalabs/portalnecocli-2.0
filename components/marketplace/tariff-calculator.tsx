@@ -99,7 +99,7 @@ function ServiceRow({
   onNightsChange: (serviceId: string, nights: number) => void;
 }) {
   const isSelected = !!selected;
-  const hasRange = service.priceMax !== undefined && service.priceMax !== service.priceMin;
+  const _hasRange = service.priceMax !== undefined && service.priceMax !== service.priceMin;
   const isPriceToAgree = service.priceFixed === 0;
   const isHospedaje = categoryId === "hospedaje";
 

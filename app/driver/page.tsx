@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DriverDashboardClient } from "./driver-dashboard-client";
-import { requireAuth } from "@/lib/auth/server";
-import { getDriverProfile } from "@/data/driverService";
 import { redirect } from "next/navigation";
+import { getDriverProfile } from "@/data/driverService";
+import { requireAuth } from "@/lib/auth/server";
+import { DriverDashboardClient } from "./driver-dashboard-client";
 
 export const metadata: Metadata = {
   title: "Tablero del Conductor | Neco-Dispatch",

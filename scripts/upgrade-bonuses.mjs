@@ -52,7 +52,7 @@ if (!getApps().length) {
   });
 }
 
-function generateBonusCode() {
+function _generateBonusCode() {
   const date = new Date();
   const year = date.getFullYear();
   const random = Math.random().toString(36).substring(2, 7).toUpperCase();

@@ -78,6 +78,7 @@ export function WelcomeModal() {
             className="relative w-full max-w-md bg-[#0F172A] rounded-2xl shadow-2xl overflow-hidden z-10 border border-[#1E293B]"
           >
             <button
+              type="button"
               onClick={handleClose}
               className="absolute top-4 right-4 p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors z-20 text-gray-400 hover:text-white"
             >
@@ -148,6 +149,7 @@ export function WelcomeModal() {
                     </Button>
                   </form>
                   <button
+                    type="button"
                     onClick={handleClose}
                     className="mt-6 text-xs font-medium text-gray-500 hover:text-gray-300 transition-colors uppercase tracking-widest"
                   >

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, ShieldCheck, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { CategoryCard3D } from "@/components/marketplace/category-card-3d";
 import { LogoMarquee } from "@/components/marketplace/logo-marquee";
 import { LuxuryHero } from "@/components/marketplace/luxury-hero";
@@ -10,7 +11,6 @@ import { PhotoGallery } from "@/components/marketplace/photo-gallery";
 import { WelcomeModal } from "@/components/marketplace/welcome-modal";
 import { Container } from "@/components/ui/container";
 import { businessCategories } from "@/data/categories";
-import { Star, ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 
 // --- INTERFACES ---
 
@@ -34,13 +34,7 @@ interface StarOfferCardProps {
 
 // --- COMPONENTES AUXILIARES ---
 
-const CommercialCard = ({
-  image,
-  label,
-  title,
-  description,
-  colorClass,
-}: CommercialCardProps) => (
+const CommercialCard = ({ image, label, title, description, colorClass }: CommercialCardProps) => (
   <div className="group relative rounded-[32px] overflow-hidden h-[400px] shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2">
     <Image
       src={image}
@@ -56,9 +50,7 @@ const CommercialCard = ({
       >
         {label}
       </span>
-      <h3 className="text-2xl lg:text-3xl font-bold text-white mb-2 font-tropical">
-        {title}
-      </h3>
+      <h3 className="text-2xl lg:text-3xl font-bold text-white mb-2 font-tropical">{title}</h3>
       <p className="text-sm text-white/80 leading-relaxed">{description}</p>
     </div>
   </div>
@@ -123,10 +115,9 @@ const StarOfferCard = ({
               onClick={() => setCurrentIndex(idx)}
               aria-label={`Ir a la imagen ${idx + 1} de ${title}`}
               aria-current={currentIndex === idx ? "true" : undefined}
-              className={`h-2.5 rounded-full transition-all cursor-pointer ${currentIndex === idx
-                ? "w-7 bg-white"
-                : "w-2.5 bg-white/50 hover:bg-white/80"
-                }`}
+              className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                currentIndex === idx ? "w-7 bg-white" : "w-2.5 bg-white/50 hover:bg-white/80"
+              }`}
             />
           ))}
         </div>
@@ -135,24 +126,16 @@ const StarOfferCard = ({
       {/* Contenido textual */}
       <div className="p-8 md:p-10 md:w-1/2 flex flex-col justify-between">
         <div>
-          <span className="text-teal font-bold text-xs uppercase tracking-widest">
-            {tag}
-          </span>
+          <span className="text-teal font-bold text-xs uppercase tracking-widest">{tag}</span>
           <h3 className="text-2xl md:text-3xl font-bold text-ink mt-2 mb-3 font-tropical leading-snug">
             {title}
           </h3>
-          <p className="text-ink/70 text-base leading-relaxed mb-6">
-            {description}
-          </p>
+          <p className="text-ink/70 text-base leading-relaxed mb-6">{description}</p>
         </div>
         <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
           <div>
-            <p className="text-xs text-ink/40 uppercase font-bold tracking-wider">
-              Desde
-            </p>
-            <p className="text-3xl md:text-4xl font-extrabold text-ink">
-              ${price}
-            </p>
+            <p className="text-xs text-ink/40 uppercase font-bold tracking-wider">Desde</p>
+            <p className="text-3xl md:text-4xl font-extrabold text-ink">${price}</p>
           </div>
           <Link
             href={href}
@@ -185,9 +168,7 @@ const REVIEWS = [
 ];
 
 export function HomeClient() {
-  const homeCategories = businessCategories.filter(
-    (category) => category.slug !== "delivery"
-  );
+  const homeCategories = businessCategories.filter((category) => category.slug !== "delivery");
 
   return (
     <div className="pb-14">
@@ -200,8 +181,8 @@ export function HomeClient() {
             Empresas recomendadas
           </h2>
           <p className="text-xl lg:text-2xl text-ink/70 max-w-3xl">
-            Siente la energía de Necoclí. Un toque es suficiente para conectar
-            con las experiencias más exclusivas del mar dulce.
+            Siente la energía de Necoclí. Un toque es suficiente para conectar con las experiencias
+            más exclusivas del mar dulce.
           </p>
         </div>
 
@@ -263,8 +244,8 @@ export function HomeClient() {
               Opiniones de la Comunidad
             </h2>
             <p className="text-ink/60 text-lg max-w-2xl mx-auto">
-              Lo que dicen nuestros viajeros. Experiencias reales de personas que
-              ya vivieron la magia del golfo de Urabá.
+              Lo que dicen nuestros viajeros. Experiencias reales de personas que ya vivieron la
+              magia del golfo de Urabá.
             </p>
           </div>
 
@@ -276,22 +257,13 @@ export function HomeClient() {
               >
                 <div className="flex gap-1 text-gold mb-4">
                   {[...Array(5)].map((_, index) => (
-                    <Star
-                      key={index}
-                      size={16}
-                      fill="currentColor"
-                      aria-hidden="true"
-                    />
+                    <Star key={index} size={16} fill="currentColor" aria-hidden="true" />
                   ))}
                 </div>
-                <p className="text-ink/80 italic mb-6 leading-relaxed">
-                  “{review.text}”
-                </p>
+                <p className="text-ink/80 italic mb-6 leading-relaxed">“{review.text}”</p>
                 <div>
                   <p className="font-bold text-ink">{review.name}</p>
-                  <p className="text-xs text-ink/40 uppercase font-bold">
-                    {review.role}
-                  </p>
+                  <p className="text-xs text-ink/40 uppercase font-bold">{review.role}</p>
                 </div>
               </div>
             ))}
@@ -325,8 +297,7 @@ export function HomeClient() {
               <span className="text-green">¿Cuándo vienes?</span>
             </h2>
             <p className="text-lg md:text-xl text-ink/60 max-w-2xl mx-auto leading-relaxed">
-              Un destino que mezcla mar dulce, cultura viva y sabores únicos del
-              Caribe colombiano.
+              Un destino que mezcla mar dulce, cultura viva y sabores únicos del Caribe colombiano.
             </p>
           </div>
 
@@ -363,9 +334,8 @@ export function HomeClient() {
               <span className="text-lg">→</span>
             </Link>
             <p className="mt-4 text-sm text-ink/40">
-              Paquetes Alojamiento desde{" "}
-              <span className="font-bold text-ink/70">$70.000 COP</span> ·
-              Reserva en minutos
+              Paquetes Alojamiento desde <span className="font-bold text-ink/70">$70.000 COP</span>{" "}
+              · Reserva en minutos
             </p>
           </div>
 
@@ -374,11 +344,7 @@ export function HomeClient() {
             <details className="group">
               <summary className="text-lg md:text-xl font-bold text-slate-900 cursor-pointer flex items-center justify-between list-none [&::-webkit-details-marker]:hidden bg-slate-50 border border-slate-200 hover:border-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal p-5 rounded-2xl shadow-sm transition-all">
                 <span className="flex items-center gap-3">
-                  <ShieldCheck
-                    className="text-teal shrink-0"
-                    size={24}
-                    aria-hidden="true"
-                  />
+                  <ShieldCheck className="text-teal shrink-0" size={24} aria-hidden="true" />
                   <span>Términos y Condiciones del Servicio de Alojamiento</span>
                 </span>
                 <span className="text-sm font-bold text-teal flex items-center gap-1 shrink-0 ml-2">
@@ -403,39 +369,28 @@ export function HomeClient() {
 
               <div className="mt-4 bg-white border border-slate-200 rounded-2xl p-6 md:p-8 text-slate-700 text-sm md:text-base space-y-5 leading-relaxed shadow-sm">
                 <p>
-                  <strong className="text-slate-900">
-                    1. Naturaleza del Servicio:
-                  </strong>{" "}
-                  Portal Necoclí actúa exclusivamente como corredor tecnológico y
-                  canal de enrutamiento para los establecimientos de alojamiento y
-                  hospedaje aliados (ej. Hotel Ibiza). La responsabilidad directa
-                  sobre la prestación del servicio de hospedaje,
-                  infraestructura, comodidades, seguridad y cumplimiento
-                  normativo recae enteramente sobre el operador u hotel
-                  prestador del servicio.
+                  <strong className="text-slate-900">1. Naturaleza del Servicio:</strong> Portal
+                  Necoclí actúa exclusivamente como corredor tecnológico y canal de enrutamiento
+                  para los establecimientos de alojamiento y hospedaje aliados (ej. Hotel Ibiza). La
+                  responsabilidad directa sobre la prestación del servicio de hospedaje,
+                  infraestructura, comodidades, seguridad y cumplimiento normativo recae enteramente
+                  sobre el operador u hotel prestador del servicio.
                 </p>
 
                 <p>
-                  <strong className="text-slate-900">
-                    2. Validez de la Pre-reserva:
-                  </strong>{" "}
-                  El registro generado a través de Portal Necoclí garantiza la
-                  pre-reserva de su habitación o espacio de alojamiento. Para
-                  hacer efectiva la estancia y confirmar la reserva, el huésped
-                  deberá cumplir con las directrices de pago y presentarse en la
-                  recepción del establecimiento aliado en la fecha acordada y
-                  dentro de los horarios establecidos para el <em>check-in</em>.
+                  <strong className="text-slate-900">2. Validez de la Pre-reserva:</strong> El
+                  registro generado a través de Portal Necoclí garantiza la pre-reserva de su
+                  habitación o espacio de alojamiento. Para hacer efectiva la estancia y confirmar
+                  la reserva, el huésped deberá cumplir con las directrices de pago y presentarse en
+                  la recepción del establecimiento aliado en la fecha acordada y dentro de los
+                  horarios establecidos para el <em>check-in</em>.
                 </p>
 
                 <p>
-                  <strong className="text-slate-900">
-                    3. Tarifas y Políticas de Menores:
-                  </strong>{" "}
-                  Las tarifas mostradas son establecidas por el establecimiento
-                  operador. Las políticas específicas de cobro, admisión y
-                  alojamiento para menores de edad se rigen según la
-                  reglamentación particular de cada hotel o espacio de hospedaje
-                  aliado.
+                  <strong className="text-slate-900">3. Tarifas y Políticas de Menores:</strong> Las
+                  tarifas mostradas son establecidas por el establecimiento operador. Las políticas
+                  específicas de cobro, admisión y alojamiento para menores de edad se rigen según
+                  la reglamentación particular de cada hotel o espacio de hospedaje aliado.
                 </p>
 
                 <div>
@@ -444,25 +399,21 @@ export function HomeClient() {
                   </p>
                   <ul className="list-disc pl-5 space-y-2">
                     <li>
-                      <strong className="text-slate-900">
-                        Cancelación por parte del cliente:
-                      </strong>{" "}
-                      En caso de que el cliente decida cancelar su reserva
-                      después de haber efectuado un 50% de abono,{" "}
-                      <strong>Portal Necoclí extraerá un 10%</strong> del valor
-                      administrado para cubrir los gastos administrativos y de
-                      gestión de la devolución del dinero.
+                      <strong className="text-slate-900">Cancelación por parte del cliente:</strong>{" "}
+                      En caso de que el cliente decida cancelar su reserva después de haber
+                      efectuado un 50% de abono, <strong>Portal Necoclí extraerá un 10%</strong> del
+                      valor administrado para cubrir los gastos administrativos y de gestión de la
+                      devolución del dinero.
                     </li>
                     <li>
                       <strong className="text-slate-900">
                         Incumplimiento por parte del operador:
                       </strong>{" "}
-                      Si el establecimiento operador no puede cumplir con el
-                      servicio de alojamiento contratado después de haber
-                      recibido el 50% de abono,{" "}
+                      Si el establecimiento operador no puede cumplir con el servicio de alojamiento
+                      contratado después de haber recibido el 50% de abono,{" "}
                       <strong>
-                        tendrá la obligación de devolver la totalidad del dinero
-                        (100%) al cliente de manera inmediata
+                        tendrá la obligación de devolver la totalidad del dinero (100%) al cliente
+                        de manera inmediata
                       </strong>
                       .
                     </li>
@@ -470,32 +421,26 @@ export function HomeClient() {
                       <strong className="text-slate-900">
                         Incumplimiento de devolución y sanciones:
                       </strong>{" "}
-                      Si pasados <strong>5 días</strong> el operador no realiza la
-                      devolución del dinero correspondiente, se activarán
-                      trámites jurídicos formales que implican la imposición de
-                      multas, el bloqueo comercial y la suspensión definitiva de
-                      la red de confianza de Portal Necoclí.
+                      Si pasados <strong>5 días</strong> el operador no realiza la devolución del
+                      dinero correspondiente, se activarán trámites jurídicos formales que implican
+                      la imposición de multas, el bloqueo comercial y la suspensión definitiva de la
+                      red de confianza de Portal Necoclí.
                     </li>
                     <li>
-                      <strong className="text-slate-900">Fuerza Mayor:</strong>{" "}
-                      Las estancias están sujetas a restricciones operativas o
-                      de fuerza mayor del establecimiento. Ante cierres temporales
-                      justificados, se priorizará la reprogramación de fechas o
+                      <strong className="text-slate-900">Fuerza Mayor:</strong> Las estancias están
+                      sujetas a restricciones operativas o de fuerza mayor del establecimiento. Ante
+                      cierres temporales justificados, se priorizará la reprogramación de fechas o
                       las directrices de devolución acordadas.
                     </li>
                   </ul>
                 </div>
 
                 <p>
-                  <strong className="text-slate-900">
-                    5. Tratamiento de Datos:
-                  </strong>{" "}
-                  Al generar esta pre-reserva, el usuario acepta compartir sus
-                  datos de contacto e identificación de manera segura con Portal
-                  Necoclí y el establecimiento de alojamiento final,
-                  exclusivamente para los fines logísticos, de registro y
-                  coordinación de la estancia, conforme a la Ley 1581 de 2012
-                  (Habeas Data).
+                  <strong className="text-slate-900">5. Tratamiento de Datos:</strong> Al generar
+                  esta pre-reserva, el usuario acepta compartir sus datos de contacto e
+                  identificación de manera segura con Portal Necoclí y el establecimiento de
+                  alojamiento final, exclusivamente para los fines logísticos, de registro y
+                  coordinación de la estancia, conforme a la Ley 1581 de 2012 (Habeas Data).
                 </p>
               </div>
             </details>

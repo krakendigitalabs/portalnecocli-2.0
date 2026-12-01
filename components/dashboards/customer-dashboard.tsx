@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import type { CustomerFavorite } from "@/data/favoriteService";
+import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
+import { useCustomerRides } from "@/lib/rides/use-rides";
 import type { AuthUser } from "@/types/auth";
 import type { LoyaltyBonus, LoyaltyProfile, LoyaltyStar } from "@/types/loyalty";
 import { LOYALTY_STARS_PER_CYCLE } from "@/types/loyalty";
 import type { Reservation } from "@/types/reservation";
 import { QuickCollections } from "./quick-collections";
 import { ReservationCalendar } from "./reservation-calendar";
-import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
-import { useCustomerRides } from "@/lib/rides/use-rides";
 
 function ViewedCount() {
   const { viewedIds } = useRecentlyViewed();
@@ -104,7 +104,7 @@ export function CustomerDashboard({
   favorites,
 }: CustomerDashboardProps) {
   const activeBonus = bonuses.find((b) => b.status === "ACTIVE");
-  const pendingReservations = reservations.filter(
+  const _pendingReservations = reservations.filter(
     (r) => r.status === "PENDING_PAYMENT" || r.status === "CONFIRMED",
   );
 

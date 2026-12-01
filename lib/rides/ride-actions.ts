@@ -14,7 +14,7 @@ import {
 /** Devuelve el uid del conductor autenticado en el servidor; nunca confía en IDs del cliente. */
 async function requireDriverUid(): Promise<string> {
   const session = await getServerAuthSession();
-  if (!session || !session.user.roles.includes("driver")) {
+  if (!session?.user.roles.includes("driver")) {
     throw new Error("No autorizado");
   }
   return session.user.uid;
@@ -187,7 +187,7 @@ import type { RideSource, RideStatus } from "@/types/ride";
 /**
  * Server Action: El AI (o un admin) crea una nueva carrera.
  */
-import { calculateRidePricing, generateRideReference, isNightRate } from "./ride-service";
+import { calculateRidePricing, isNightRate } from "./ride-service";
 import { lookupMotocarroTariff } from "./tariff-lookup";
 
 export async function createRideAction(data: {

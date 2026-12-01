@@ -14,7 +14,7 @@ export async function submitConciergeRequest(data: ConciergeRequest) {
   const rate = COMMISSION_RATES[data.category as RequestCategory] ?? COMMISSION_RATES.general;
   const validPrice =
     typeof data.estimatedPrice === "number" &&
-    !isNaN(data.estimatedPrice) &&
+    !Number.isNaN(data.estimatedPrice) &&
     data.estimatedPrice > 0
       ? data.estimatedPrice
       : 0;

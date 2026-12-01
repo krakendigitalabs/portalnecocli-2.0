@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { requireAuth } from "@/lib/auth/server";
-import { getDriverProfile, getWalletTransactions } from "@/data/driverService";
-import { redirect } from "next/navigation";
-import { WalletSummary } from "@/components/driver/wallet-summary";
-import { WalletRecharge } from "@/components/driver/wallet-recharge";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { WalletRecharge } from "@/components/driver/wallet-recharge";
+import { WalletSummary } from "@/components/driver/wallet-summary";
+import { getDriverProfile, getWalletTransactions } from "@/data/driverService";
+import { requireAuth } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   title: "Billetera | Neco-Dispatch",

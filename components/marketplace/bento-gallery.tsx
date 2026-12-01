@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Heart, MapPin, Maximize2, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { MapPin, Heart, Maximize2, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 
 type Category = "Todos" | "Alojamiento" | "Experiencias" | "Alimentos" | "Transporte";
@@ -189,6 +189,7 @@ export function BentoGallery() {
       <div className="flex flex-wrap justify-center gap-2 mb-10">
         {CATEGORIES.map((cat) => (
           <button
+            type="button"
             key={cat}
             onClick={() => setActiveCategory(cat)}
             className={cn(
@@ -252,7 +253,10 @@ export function BentoGallery() {
 
               {/* Botón Flotante Favorito */}
               <div className="absolute top-4 right-4 translate-y-[-20px] opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 z-20">
-                <button className="p-2.5 bg-white/10 backdrop-blur-md rounded-full text-white hover:bg-white hover:text-rose-500 transition-colors">
+                <button
+                  type="button"
+                  className="p-2.5 bg-white/10 backdrop-blur-md rounded-full text-white hover:bg-white hover:text-rose-500 transition-colors"
+                >
                   <Heart className="w-4 h-4" />
                 </button>
               </div>
@@ -273,7 +277,10 @@ export function BentoGallery() {
                         {item.location}
                       </div>
                     </div>
-                    <button className="bg-white text-slate-900 p-2 rounded-full hover:bg-teal-400 hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      className="bg-white text-slate-900 p-2 rounded-full hover:bg-teal-400 hover:text-white transition-colors"
+                    >
                       <Maximize2 className="w-4 h-4" />
                     </button>
                   </div>

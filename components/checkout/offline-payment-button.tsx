@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { CheckCircle2, Gift, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { confirmTicketOfflinePayment } from "@/app/actions/ticket-actions";
@@ -70,6 +70,7 @@ export function OfflinePaymentButton({
         </p>
 
         <button
+          type="button"
           onClick={handleConfirm}
           disabled={status === "loading"}
           className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2"

@@ -1,5 +1,5 @@
 // sw.js - Service Worker Básico para Neco-Dispatch
-self.addEventListener("install", (event) => {
+self.addEventListener("install", (_event) => {
   console.log("[Neco-Dispatch SW] Instalado");
   self.skipWaiting();
 });

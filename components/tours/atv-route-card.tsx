@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import type { AtvRouteDetail } from "@/types/atv-booking";
+import { useState } from "react";
 import { AtvBookingForm } from "@/components/tours/atv-booking-form";
 import type { TripPrefill } from "@/lib/utils/trip-search-params";
+import type { AtvRouteDetail } from "@/types/atv-booking";
 
 interface AtvRouteCardProps {
   route: AtvRouteDetail;
@@ -70,9 +70,7 @@ export function AtvRouteCard({ route, prefill }: AtvRouteCardProps) {
           <h3 className="text-lg font-bold text-slate-800 mb-2 leading-tight group-hover:text-amber-700 transition-colors">
             {route.title}
           </h3>
-          <p className="text-sm text-slate-500 leading-relaxed mb-4 flex-1">
-            {route.description}
-          </p>
+          <p className="text-sm text-slate-500 leading-relaxed mb-4 flex-1">{route.description}</p>
 
           {/* Price */}
           <div className="border-t border-slate-100 pt-4 mb-5">
@@ -83,7 +81,9 @@ export function AtvRouteCard({ route, prefill }: AtvRouteCardProps) {
             ) : (
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-xs text-slate-400 uppercase tracking-wide">Valor ruta (2 personas)</p>
+                  <p className="text-xs text-slate-400 uppercase tracking-wide">
+                    Valor ruta (2 personas)
+                  </p>
                   <p className="text-2xl font-black text-amber-700">
                     ${route.priceForTwo.toLocaleString("es-CO")}
                     <span className="text-sm font-normal text-slate-400 ml-1">COP</span>
@@ -147,7 +147,11 @@ export function AtvRouteCard({ route, prefill }: AtvRouteCardProps) {
 
               {/* Modal body — scrollable */}
               <div className="flex-1 overflow-y-auto p-6">
-                <AtvBookingForm route={route} prefill={prefill} onClose={() => setShowModal(false)} />
+                <AtvBookingForm
+                  route={route}
+                  prefill={prefill}
+                  onClose={() => setShowModal(false)}
+                />
               </div>
             </motion.div>
           </>

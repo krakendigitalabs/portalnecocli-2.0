@@ -25,7 +25,7 @@ function getFirebaseErrorCode(error: unknown): string | undefined {
   // Fallback: sometimes the code is embedded in the message e.g. "Firebase: Error (auth/invalid-credential)."
   if (error instanceof Error && error.message.includes("(auth/")) {
     const match = error.message.match(/\((auth\/[^)]+)\)/);
-    if (match && match[1]) {
+    if (match?.[1]) {
       return match[1];
     }
   }

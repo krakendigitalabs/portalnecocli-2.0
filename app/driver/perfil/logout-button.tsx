@@ -1,7 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
 import { getAuth, signOut } from "firebase/auth";
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getFirebaseApp } from "@/lib/firebase/client";
@@ -34,6 +34,7 @@ export function LogoutButton() {
 
   return (
     <button
+      type="button"
       onClick={handleLogout}
       disabled={loading}
       className="w-full flex items-center justify-center gap-2 bg-red-500/10 text-red-400 font-bold py-3 rounded-2xl hover:bg-red-500/20 transition-colors mt-6 border border-red-500/20"

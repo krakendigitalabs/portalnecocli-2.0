@@ -21,7 +21,6 @@ import type { MaritimeBookingInput } from "@/app/actions/maritime-booking";
 import { processMaritimeBooking } from "@/app/actions/maritime-booking";
 import { NavieraSelector } from "./naviera-selector";
 import { ScarcityBadge } from "./scarcity-badge";
-import { SolidarityBanner } from "./solidarity-banner";
 
 type TabType = "ruta" | "sol" | "yate";
 type AccommodationType = "none" | "without_food" | "food_standard" | "food_exclusive";
@@ -111,8 +110,8 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
   const [adults, setAdults] = useState(initialPeople ?? 1);
   const [children, setChildren] = useState(0);
   const [travelDate, setTravelDate] = useState(initialDate ?? "");
-  const [accommodation, setAccommodation] = useState<AccommodationType>("none");
-  const [isSolidarityActive, setIsSolidarityActive] = useState(false);
+  const [accommodation, _setAccommodation] = useState<AccommodationType>("none");
+  const [isSolidarityActive, _setIsSolidarityActive] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [passengerPanelOpen, setPassengerPanelOpen] = useState(false);
@@ -204,7 +203,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
       setOrigin("Necoclí");
       setDestination("Capurganá");
     }
-  }, [activeTab, operator]);
+  }, [activeTab, operator, destination.includes]);
 
   const handleOriginChange = (newOrigin: string) => {
     setOrigin(newOrigin);
@@ -371,7 +370,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
   const tab = TAB_CONFIG[activeTab];
   const TabIcon = tab.icon;
 
-  const waveColor = activeTab === "ruta" ? "#00b4d8" : activeTab === "sol" ? "#f77f00" : "#9d4edd";
+  const _waveColor = activeTab === "ruta" ? "#00b4d8" : activeTab === "sol" ? "#f77f00" : "#9d4edd";
 
   return (
     <div className="w-full max-w-[1400px] mx-auto">
@@ -444,6 +443,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
               const active = activeTab === t;
               return (
                 <button
+                  type="button"
                   key={t}
                   onClick={() => setActiveTab(t)}
                   className={`relative flex items-center gap-2 px-5 md:px-7 py-4 text-sm md:text-base font-bold border-b-2 transition-all ${
@@ -686,12 +686,14 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
                       {/* Mode toggle */}
                       <div className="flex gap-2 mb-5 bg-slate-100 rounded-xl p-1">
                         <button
+                          type="button"
                           onClick={() => setGroupMode("individual")}
                           className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all ${groupMode === "individual" ? "bg-white shadow text-slate-900" : "text-slate-600"}`}
                         >
                           <UserPlus className="w-3.5 h-3.5" /> Individual
                         </button>
                         <button
+                          type="button"
                           onClick={() => setGroupMode("group")}
                           className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all ${groupMode === "group" ? "bg-white shadow text-slate-900" : "text-slate-600"}`}
                         >
@@ -781,7 +783,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
                                 placeholder="Otro"
                                 className="w-16 px-2 py-1.5 rounded-lg text-sm font-bold border-2 border-slate-200 outline-none focus:border-sky-400 text-center text-slate-900"
                                 onChange={(e) => {
-                                  const v = parseInt(e.target.value);
+                                  const v = parseInt(e.target.value, 10);
                                   if (v > 1) setGroupSize(v);
                                 }}
                               />
@@ -796,6 +798,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
                       )}
 
                       <button
+                        type="button"
                         onClick={() => setPassengerPanelOpen(false)}
                         className="mt-4 w-full py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors shadow"
                       >
@@ -1158,7 +1161,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
                 {travelDate && (
                   <p className="text-sky-100 text-xs mt-1.5 font-semibold">
                     📅{" "}
-                    {new Date(travelDate + "T12:00:00").toLocaleDateString("es-CO", {
+                    {new Date(`${travelDate}T12:00:00`).toLocaleDateString("es-CO", {
                       weekday: "long",
                       day: "numeric",
                       month: "long",
@@ -1297,7 +1300,7 @@ export function MaritimeBookingWidget({ initialDate, initialPeople }: MaritimeBo
 }
 
 // Heart icon for the summary panel
-const Heart = ({ className }: { className?: string }) => (
+const _Heart = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"

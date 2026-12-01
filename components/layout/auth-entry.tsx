@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Clock, Gift, Heart, User, MapPin } from "lucide-react";
+import { Briefcase, Clock, Gift, Heart, MapPin, User } from "lucide-react";
 import Link from "next/link";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { signOutCurrentUser } from "@/lib/firebase/auth";
@@ -17,7 +17,10 @@ export function AuthEntry() {
   return (
     <div className="relative group">
       {/* Botón Principal (Gatillo del Dropdown) */}
-      <button className="flex items-center gap-2 px-4 py-2 text-ink hover:text-green transition-colors rounded-full hover:bg-green/5">
+      <button
+        type="button"
+        className="flex items-center gap-2 px-4 py-2 text-ink hover:text-green transition-colors rounded-full hover:bg-green/5"
+      >
         <div className="bg-ink/5 p-1.5 rounded-full">
           <User className="w-4 h-4 text-ink/70" />
         </div>
@@ -88,6 +91,7 @@ export function AuthEntry() {
               Ir al Dashboard
             </Link>
             <button
+              type="button"
               onClick={() => void signOutCurrentUser()}
               className="text-xs font-bold text-red-600 hover:text-red-700 w-full text-center py-2 transition-colors"
             >

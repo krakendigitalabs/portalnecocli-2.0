@@ -79,6 +79,7 @@ export function BookingBusinessCard({ business }: BookingBusinessCardProps) {
         </Link>
         {/* Favorito (corazón) flotante */}
         <button
+          type="button"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -136,7 +137,9 @@ export function BookingBusinessCard({ business }: BookingBusinessCardProps) {
               <MapPin className="h-4 w-4" />
               {business.neighborhood || business.city}
             </Link>
-            <button className="font-semibold text-teal hover:underline">Mostrar en el mapa</button>
+            <button type="button" className="font-semibold text-teal hover:underline">
+              Mostrar en el mapa
+            </button>
             <span className="hidden text-ink/50 sm:inline">•</span>
             <span className="hidden sm:inline">a 350 m del centro</span>
           </div>

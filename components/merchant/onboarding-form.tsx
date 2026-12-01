@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import {
-  UploadCloud,
-  CheckCircle2,
   Building2,
-  Tag,
-  FileText,
+  CheckCircle2,
   ChevronRight,
   CreditCard,
+  FileText,
+  Tag,
+  UploadCloud,
 } from "lucide-react";
+import { useState } from "react";
 import { SurfaceCard } from "@/components/ui/surface-card";
 
 type OnboardingFormProps = {

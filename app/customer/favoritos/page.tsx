@@ -1,4 +1,4 @@
-import { Heart, Map, Navigation } from "lucide-react";
+import { Heart, Map as MapIcon, Navigation } from "lucide-react";
 import Link from "next/link";
 import { BusinessCard } from "@/components/marketplace/business-card";
 import { getCustomerFavorites } from "@/data/favoriteService";
@@ -68,7 +68,7 @@ export default async function FavoritosPage() {
                 href="/negocios"
                 className="bg-coral hover:bg-coral/90 text-white font-bold py-3.5 px-8 rounded-full transition-all shadow-soft flex items-center gap-2"
               >
-                <Map className="w-4 h-4" />
+                <MapIcon className="w-4 h-4" />
                 Ver Hoteles
               </Link>
               <Link

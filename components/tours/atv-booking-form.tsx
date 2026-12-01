@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { processAtvBooking } from "@/app/actions/atv-booking";
-import type { AtvRoute, AtvRouteDetail, AtvRider } from "@/types/atv-booking";
 import type { TripPrefill } from "@/lib/utils/trip-search-params";
+import type { AtvRider, AtvRoute, AtvRouteDetail } from "@/types/atv-booking";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const MAX_RIDERS = 10;
@@ -48,9 +48,7 @@ export function AtvBookingForm({ route, prefill, onClose }: AtvBookingFormProps)
   const depositAmount = Math.round(totalPrice * 0.5);
 
   function updateRider(index: number, field: keyof AtvRider, value: string) {
-    setRiders((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)),
-    );
+    setRiders((prev) => prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
   }
 
   function addRider() {
@@ -93,7 +91,9 @@ export function AtvBookingForm({ route, prefill, onClose }: AtvBookingFormProps)
         <h3 className="text-2xl font-bold text-amber-700 mb-2">¡Pre-reserva confirmada!</h3>
         <p className="text-slate-600 mb-6">Tu código de reserva es:</p>
         <div className="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl py-6 px-8 mb-6 inline-block">
-          <span className="text-3xl font-black text-amber-900 tracking-widest">{successTicket}</span>
+          <span className="text-3xl font-black text-amber-900 tracking-widest">
+            {successTicket}
+          </span>
         </div>
         <p className="text-sm text-slate-500 mb-2">
           Hemos enviado los detalles a tu correo con las instrucciones de pago.
@@ -119,10 +119,14 @@ export function AtvBookingForm({ route, prefill, onClose }: AtvBookingFormProps)
         <div className="flex items-start gap-3">
           <span className="text-2xl">🗺️</span>
           <div>
-            <p className="font-bold text-amber-900">Ruta {route.number}: {route.title}</p>
+            <p className="font-bold text-amber-900">
+              Ruta {route.number}: {route.title}
+            </p>
             <p className="text-sm text-amber-700">{route.duration}</p>
             {route.isExtremeRoute ? (
-              <p className="text-sm font-semibold text-red-600 mt-1">⚡ Ruta extrema — precio a convenir</p>
+              <p className="text-sm font-semibold text-red-600 mt-1">
+                ⚡ Ruta extrema — precio a convenir
+              </p>
             ) : (
               <p className="text-sm text-amber-700 mt-1">
                 Valor base (2 personas):{" "}
@@ -177,9 +181,7 @@ export function AtvBookingForm({ route, prefill, onClose }: AtvBookingFormProps)
               className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-slate-700">
-                  Piloto {index + 1}
-                </span>
+                <span className="text-sm font-bold text-slate-700">Piloto {index + 1}</span>
                 {riders.length > 1 && (
                   <button
                     type="button"
@@ -300,7 +302,9 @@ export function AtvBookingForm({ route, prefill, onClose }: AtvBookingFormProps)
         <div className="bg-green-50 border border-green-200 rounded-2xl p-4 space-y-2">
           <p className="text-sm font-bold text-green-800">💰 Resumen de pago</p>
           <div className="flex justify-between text-sm text-green-700">
-            <span>Pilotos: {riderCount} · Parejas: {pairsNeeded}</span>
+            <span>
+              Pilotos: {riderCount} · Parejas: {pairsNeeded}
+            </span>
             <span className="font-bold">${totalPrice.toLocaleString("es-CO")} COP</span>
           </div>
           <div className="flex justify-between text-sm font-bold text-amber-700 border-t border-green-200 pt-2">

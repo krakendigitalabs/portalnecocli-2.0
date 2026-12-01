@@ -64,6 +64,7 @@ export function OperationsPanel({ reservations }: OperationsPanelProps) {
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {filters.map((f) => (
           <button
+            type="button"
             key={f}
             onClick={() => setActiveFilter(f)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all min-h-[40px] ${
@@ -169,6 +170,7 @@ export function OperationsPanel({ reservations }: OperationsPanelProps) {
                     {(res.status === "PAID" || res.status === "CONFIRMED") && (
                       <div className="flex gap-2">
                         <button
+                          type="button"
                           className="flex items-center gap-1.5 rounded-full bg-teal text-white px-4 py-2 text-xs font-bold min-h-[40px] transition hover:bg-teal/90 active:scale-95"
                           aria-label="Marcar como completado"
                         >
@@ -176,6 +178,7 @@ export function OperationsPanel({ reservations }: OperationsPanelProps) {
                           Completar
                         </button>
                         <button
+                          type="button"
                           className="flex items-center gap-1.5 rounded-full bg-red-50 text-red-600 border border-red-200 px-3 py-2 text-xs font-bold min-h-[40px] transition hover:bg-red-100 active:scale-95"
                           aria-label="Cancelar reserva"
                         >

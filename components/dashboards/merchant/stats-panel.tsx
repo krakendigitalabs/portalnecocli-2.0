@@ -1,20 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { Calendar, DollarSign, TrendingUp, Users } from "lucide-react";
 import {
-  AreaChart,
   Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend,
 } from "recharts";
 import { SurfaceCard } from "@/components/ui/surface-card";
-import { TrendingUp, Users, DollarSign, Calendar } from "lucide-react";
 
 // Datos de demostración atractivos
 const monthlyData = [
@@ -228,7 +227,10 @@ export function StatsPanel() {
               lanzando una promoción o activando un <strong>Boost de Posicionamiento</strong> en el
               Portal.
             </p>
-            <button className="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all">
+            <button
+              type="button"
+              className="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all"
+            >
               Activar Boost Ads
             </button>
           </div>

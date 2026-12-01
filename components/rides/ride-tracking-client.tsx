@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
-import type { Ride } from "@/types/ride";
-import { SurfaceCard } from "@/components/ui/surface-card";
-import Link from "next/link";
-import { cancelRideAction } from "@/lib/rides/ride-operations";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import { SurfaceCard } from "@/components/ui/surface-card";
+import { getFirebaseDb } from "@/lib/firebase/client";
+import { cancelRideAction } from "@/lib/rides/ride-operations";
+import type { Ride } from "@/types/ride";
 
 const DriverTrackingMap = dynamic(() => import("./driver-tracking-map"), {
   ssr: false,
@@ -96,8 +96,7 @@ function extractPlate(driverVehicle?: string | null): string {
 
 function buildWhatsAppUrl(phone: string): string {
   const digits = phone.replace(/\D/g, "");
-  const normalized =
-    digits.length === 10 && !digits.startsWith("57") ? `57${digits}` : digits;
+  const normalized = digits.length === 10 && !digits.startsWith("57") ? `57${digits}` : digits;
   return `https://wa.me/${normalized}`;
 }
 
@@ -114,13 +113,7 @@ function LocationDisplay({ location }: { location: string }) {
   return <p className="text-sm font-semibold text-ink mt-0.5">{location}</p>;
 }
 
-export function RideTrackingClient({
-  rideId,
-  userId,
-}: {
-  rideId: string;
-  userId: string;
-}) {
+export function RideTrackingClient({ rideId, userId }: { rideId: string; userId: string }) {
   const [ride, setRide] = useState<Ride | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -207,9 +200,7 @@ export function RideTrackingClient({
 
               const data = docSnap.data() as Ride;
               const isOwner =
-                !data.client_uid ||
-                data.client_uid === user.uid ||
-                data.client_uid === userId;
+                !data.client_uid || data.client_uid === user.uid || data.client_uid === userId;
 
               if (!isOwner) {
                 setRide(null);
@@ -276,16 +267,13 @@ export function RideTrackingClient({
   const statusUI = STATUS_UI[ride.status] ?? DEFAULT_STATUS_UI;
   const plate = extractPlate(ride.driver_vehicle);
   const price = ride.final_price ?? ride.base_price ?? 0;
-  const isTrackingActive =
-    ride.status === "ACCEPTED" || ride.status === "IN_PROGRESS";
+  const isTrackingActive = ride.status === "ACCEPTED" || ride.status === "IN_PROGRESS";
   const canCancel = ride.status === "OPEN" || ride.status === "ACCEPTED";
 
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h1 className="text-3xl font-black text-ink tracking-tight mb-2">
-          Rastreo de Carrera
-        </h1>
+        <h1 className="text-3xl font-black text-ink tracking-tight mb-2">Rastreo de Carrera</h1>
         <p className="text-sm font-mono text-ink/50 uppercase tracking-widest">
           ID: {ride.id.slice(-8)}
         </p>
