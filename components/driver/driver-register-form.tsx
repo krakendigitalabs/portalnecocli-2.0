@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import {
+  DocumentUploadField,
+  type UploadedMobilityDocument,
+} from "@/components/mobility/document-upload-field";
 import type { VehicleType } from "@/types/driver";
+import { getVehicleCategory } from "@/types/mobility";
 
 type FormData = {
   full_name: string;
@@ -14,6 +19,9 @@ type FormData = {
   cooperative: string;
   nequi_number: string;
   document_id: string;
+  documents: Record<string, UploadedMobilityDocument>;
+  soat_expires_at: string;
+  accepted_lease_model_at: boolean;
 };
 
 const VEHICLE_OPTIONS: { value: VehicleType; label: string; icon: string }[] = [
@@ -39,6 +47,9 @@ export function DriverRegisterForm() {
     cooperative: "",
     nequi_number: "",
     document_id: "",
+    documents: {},
+    soat_expires_at: "",
+    accepted_lease_model_at: false,
   });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -54,6 +65,16 @@ export function DriverRegisterForm() {
     setError(null);
 
     try {
+      const requiredDocuments = getRequiredDocuments(form.vehicle_type);
+      if (!requiredDocuments.every((doc) => form.documents[doc.id])) {
+        throw new Error("Debes cargar todos los documentos requeridos.");
+      }
+      if (requiredDocuments.some((doc) => doc.id === "soat" && !form.soat_expires_at)) {
+        throw new Error("Debes indicar la fecha de vencimiento del SOAT.");
+      }
+      if (!form.accepted_lease_model_at) {
+        throw new Error("Debes aceptar el modelo de arrendamiento y la comisión del 10%.");
+      }
       const res = await fetch("/api/drivers/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -72,6 +93,8 @@ export function DriverRegisterForm() {
       setSubmitting(false);
     }
   }
+
+  const requiredDocuments = getRequiredDocuments(form.vehicle_type);
 
   if (success) {
     return (
@@ -111,6 +134,7 @@ export function DriverRegisterForm() {
             className="w-full px-4 py-3 bg-white border border-ink/15 rounded-xl text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal transition-colors"
           />
         </div>
+
         <div>
           <label htmlFor="email" className="block text-sm font-semibold text-ink mb-1.5">
             Correo electrónico
@@ -127,6 +151,59 @@ export function DriverRegisterForm() {
           />
         </div>
       </div>
+
+      <section className="space-y-3 rounded-2xl bg-sand/30 p-4">
+        <div>
+          <h3 className="font-bold text-ink">Documentos de operación</h3>
+          <p className="text-xs text-ink/55">
+            Se almacenan de forma privada y solo serán visibles para la verificación autorizada.
+          </p>
+        </div>
+        {requiredDocuments.map((document) => (
+          <DocumentUploadField
+            key={document.id}
+            label={document.label}
+            docType={document.id}
+            onUploaded={(uploaded) =>
+              setForm((prev) => ({
+                ...prev,
+                documents: { ...prev.documents, [document.id]: uploaded },
+              }))
+            }
+          />
+        ))}
+        {requiredDocuments.some((document) => document.id === "soat") && (
+          <div>
+            <label htmlFor="soat_expires_at" className="block text-sm font-semibold text-ink mb-1.5">
+              Vencimiento del SOAT
+            </label>
+            <input
+              id="soat_expires_at"
+              name="soat_expires_at"
+              type="date"
+              required
+              value={form.soat_expires_at}
+              onChange={handleChange}
+              className="w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink"
+            />
+          </div>
+        )}
+      </section>
+
+      <label className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-4 text-sm text-ink/75">
+        <input
+          type="checkbox"
+          checked={form.accepted_lease_model_at}
+          onChange={(event) =>
+            setForm((prev) => ({ ...prev, accepted_lease_model_at: event.target.checked }))
+          }
+          className="mt-1 h-4 w-4 accent-teal"
+        />
+        <span>
+          Acepto el modelo digital de arrendamiento/alquiler de Portal Necoclí y la comisión
+          operativa del 10% por servicio.
+        </span>
+      </label>
 
       {/* Celular */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -295,4 +372,27 @@ export function DriverRegisterForm() {
       </p>
     </form>
   );
+}
+
+type RequiredDocument = { id: string; label: string };
+
+function getRequiredDocuments(vehicleType: VehicleType): RequiredDocument[] {
+  const category = getVehicleCategory(vehicleType);
+  if (category.group === "micromovilidad") {
+    return [
+      { id: "document_front", label: "Cédula — frente" },
+      { id: "document_back", label: "Cédula — reverso" },
+      { id: "selfie", label: "Selfie del titular" },
+      { id: "vehicle_photo_serial", label: "Foto del vehículo con serial visible" },
+    ];
+  }
+  return [
+    { id: "document_front", label: "Cédula — frente" },
+    { id: "document_back", label: "Cédula — reverso" },
+    { id: "driver_license", label: "Licencia de conducción" },
+    { id: "property_card", label: "Tarjeta de propiedad" },
+    { id: "soat", label: "SOAT" },
+    { id: "vehicle_photo", label: "Foto del vehículo" },
+    { id: "selfie", label: "Selfie del titular" },
+  ];
 }

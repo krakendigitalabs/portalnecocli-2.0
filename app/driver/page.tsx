@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDriverProfile } from "@/data/driverService";
 import { requireAuth } from "@/lib/auth/server";
+import { findCompanyById } from "@/lib/fleet/fleet-queries";
 import { DriverDashboardClient } from "./driver-dashboard-client";
 
 export const metadata: Metadata = {
@@ -19,13 +20,19 @@ export default async function DriverDashboardPage() {
     redirect("/conductores");
   }
 
+  const company =
+    driverProfile.affiliation_type === "company_driver" && driverProfile.company_id
+      ? await findCompanyById(String(driverProfile.company_id))
+      : null;
+
   return (
     <DriverDashboardClient
       driverId={driverProfile.id}
       initialDriverName={driverProfile.full_name}
-      initialWalletBalance={driverProfile.wallet_balance || 0}
+      initialWalletBalance={company ? company.wallet_balance : driverProfile.wallet_balance || 0}
       initialRidesCompleted={driverProfile.total_rides_completed || 0}
       initialDriverStatus={driverProfile.status}
+      companyName={company ? company.legal_name : undefined}
     />
   );
 }

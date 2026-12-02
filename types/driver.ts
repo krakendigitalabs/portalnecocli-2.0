@@ -52,7 +52,7 @@ export interface DriverProfile {
   /** Cooperativa o empresa a la que pertenece */
   cooperative?: string;
   /** Tipo de afiliación (retrocompatible: si falta, es independiente). */
-  affiliation_type?: "independent" | "company";
+  affiliation_type?: "independent" | "company_driver";
   company_id?: string;
   company_name?: string;
   assigned_vehicle_id?: string;
@@ -60,6 +60,9 @@ export interface DriverProfile {
   driver_photo_url?: string;
   /** Calificación pública mostrada al cliente. */
   driver_rating?: number;
+  /** Foto pública del vehículo (si la hay) mostrada al cliente. */
+  vehicle_photo_url?: string;
+  vehicle_color?: string;
   /** Estado de aprobación en la plataforma */
   status: DriverStatus;
   /** Disponibilidad operativa en tiempo real */

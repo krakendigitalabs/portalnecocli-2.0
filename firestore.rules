@@ -79,7 +79,34 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // --- TRANSPORT COMPANIES / VEHICLES (solo lectura del dueño; escritura vía Admin SDK) ---
+    match /transport_companies/{companyId} {
+      allow read: if request.auth != null && resource.data.owner_uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if request.auth != null && (
+        ('driver_uid' in resource.data && resource.data.driver_uid == request.auth.uid)
+        ||
+        ('company_id' in resource.data &&
+         get(/databases/$(database)/documents/transport_companies/$(resource.data.company_id)).data.owner_uid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
     // Default: Deny todo lo demás
+    match /lease_contracts/{contractId} {
+      allow read: if request.auth != null && (
+        resource.data.lessee_uid == request.auth.uid
+        ||
+        resource.data.driver_id == request.auth.uid
+        ||
+        ('company_owner_uid' in resource.data && resource.data.company_owner_uid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

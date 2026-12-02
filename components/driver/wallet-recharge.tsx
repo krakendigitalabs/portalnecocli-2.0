@@ -3,73 +3,129 @@
 import { useEffect, useState } from "react";
 import { generateWompiSignature } from "@/app/actions/wompi";
 import { WompiButton } from "@/components/checkout/wompi-button";
+import {
+  buildTopupReference,
+  isValidTopupAmount,
+  TOPUP_MAX_COP,
+  TOPUP_MIN_COP,
+  type TopupTarget,
+} from "@/lib/wallet/topup";
 
 const PREDEFINED_AMOUNTS = [20000, 50000, 100000];
+const cop = (value: number) => value.toLocaleString("es-CO");
 
-export function WalletRecharge({ userId }: { userId: string }) {
-  const [amount, setAmount] = useState<number>(PREDEFINED_AMOUNTS[0]);
+type WalletRechargeProps = {
+  target: TopupTarget;
+  redirectUrl: string;
+  title?: string;
+};
+
+export function WalletRecharge({
+  target,
+  redirectUrl,
+  title = "Recargar Saldo",
+}: WalletRechargeProps) {
+  const [selected, setSelected] = useState<number | "custom">(PREDEFINED_AMOUNTS[0]);
+  const [customValue, setCustomValue] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
   const [reference, setReference] = useState<string>("");
 
+  const customAmount = Number(customValue);
+  const amount = selected === "custom" ? customAmount : selected;
+  const amountValid = isValidTopupAmount(amount);
+  const customInvalid = selected === "custom" && customValue !== "" && !amountValid;
+  const { kind, id } = target;
+
   useEffect(() => {
-    async function prepareSignature() {
-      // Formato: TOPUP_UID_TIMESTAMP
-      const newRef = `TOPUP_${userId}_${Date.now()}`;
-      setReference(newRef);
-      const amountInCents = amount * 100;
+    setSignature(null);
+    if (!amountValid) return;
 
-      try {
-        const sig = await generateWompiSignature(newRef, amountInCents, "COP");
-        setSignature(sig);
-      } catch (err) {
-        console.error("Error generando firma de Wompi:", err);
-      }
-    }
+    let cancelled = false;
+    const newRef = buildTopupReference({ kind, id }, Date.now());
+    setReference(newRef);
 
-    prepareSignature();
-  }, [amount, userId]);
+    generateWompiSignature(newRef, amount * 100, "COP")
+      .then((sig) => {
+        if (!cancelled) setSignature(sig);
+      })
+      .catch((err: unknown) => console.error("Error generando firma de Wompi:", err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [amount, amountValid, kind, id]);
 
   return (
     <div className="bg-[#2A2D35] rounded-3xl p-6 border border-white/5 text-center space-y-4 shadow-lg">
-      <h2 className="text-lg font-bold text-white mb-2">Recargar Saldo</h2>
+      <h2 className="text-lg font-bold text-white mb-2">{title}</h2>
       <p className="text-sm text-white/60">
-        Mantén tu saldo positivo para seguir recibiendo carreras. Pagos seguros por Wompi.
+        {kind === "company"
+          ? "Recarga la Billetera Maestra de tu flota para que tus conductores sigan recibiendo carreras."
+          : "Mantén tu saldo positivo para seguir recibiendo carreras."}{" "}
+        Pagos seguros por Wompi.
       </p>
 
-      <div className="grid grid-cols-2 gap-3 mt-4 mb-6">
+      <div className="grid grid-cols-2 gap-3 mt-4 mb-2">
         {PREDEFINED_AMOUNTS.map((val) => (
           <button
             type="button"
             key={val}
-            onClick={() => setAmount(val)}
+            onClick={() => setSelected(val)}
             className={`py-3 rounded-2xl font-bold transition-colors border ${
-              amount === val
+              selected === val
                 ? "bg-teal border-teal text-white"
                 : "bg-white/5 border-white/10 text-white hover:bg-white/10"
             }`}
           >
-            $ {val.toLocaleString("es-CO")}
+            $ {cop(val)}
           </button>
         ))}
         <button
           type="button"
-          className="bg-white/5 text-white/50 border border-white/5 py-3 rounded-2xl font-bold opacity-50 cursor-not-allowed"
-          disabled
+          onClick={() => setSelected("custom")}
+          className={`py-3 rounded-2xl font-bold transition-colors border ${
+            selected === "custom"
+              ? "bg-teal border-teal text-white"
+              : "bg-white/5 border-white/10 text-white hover:bg-white/10"
+          }`}
         >
-          Otro Valor
+          Otro valor
         </button>
       </div>
 
-      {signature && reference ? (
+      {selected === "custom" && (
+        <div className="mb-4 text-left">
+          <label htmlFor="topup-custom" className="mb-1 block text-xs font-bold text-white/60">
+            Monto a recargar (COP)
+          </label>
+          <input
+            id="topup-custom"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={`Entre ${cop(TOPUP_MIN_COP)} y ${cop(TOPUP_MAX_COP)}`}
+            value={customValue}
+            onChange={(event) => setCustomValue(event.target.value.replace(/\D/g, ""))}
+            aria-invalid={customInvalid}
+            className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-white placeholder:text-white/30"
+          />
+          <p className={`mt-1 text-xs ${customInvalid ? "text-red-400" : "text-white/40"}`}>
+            Mínimo ${cop(TOPUP_MIN_COP)} · Máximo ${cop(TOPUP_MAX_COP)} COP.
+          </p>
+        </div>
+      )}
+
+      {amountValid && signature && reference ? (
         <WompiButton
           reference={reference}
           amountInCents={amount * 100}
-          redirectUrl="/driver/billetera" // Vuelve aquí mismo al terminar
+          redirectUrl={redirectUrl}
           signature={signature}
         />
       ) : (
-        <div className="animate-pulse h-16 bg-white/5 rounded-2xl w-full flex items-center justify-center text-sm text-white/50">
-          Preparando pasarela segura...
+        <div className="h-16 bg-white/5 rounded-2xl w-full flex items-center justify-center text-sm text-white/50">
+          {selected === "custom" && !amountValid
+            ? "Ingresa un monto válido para continuar"
+            : "Preparando pasarela segura..."}
         </div>
       )}
     </div>

@@ -9,8 +9,10 @@ type RateLimitPolicy = {
 };
 
 export const rateLimitPolicies = {
+  companyRegistration: { name: "company-registration", limit: 5, window: "1 h" },
   contact: { name: "contact", limit: 5, window: "10 m" },
   driverRegistration: { name: "driver-registration", limit: 5, window: "1 h" },
+  mobilityDocumentUpload: { name: "mobility-document-upload", limit: 20, window: "1 h" },
   reservations: { name: "reservations", limit: 10, window: "10 m" },
   rideCreation: { name: "ride-creation", limit: 5, window: "10 m" },
 } satisfies Record<string, RateLimitPolicy>;

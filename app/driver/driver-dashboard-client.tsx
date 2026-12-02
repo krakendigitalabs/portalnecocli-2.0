@@ -15,12 +15,15 @@ export function DriverDashboardClient({
   initialWalletBalance,
   initialRidesCompleted,
   initialDriverStatus,
+  companyName,
 }: {
   driverId: string;
   initialDriverName: string;
   initialWalletBalance: number;
   initialRidesCompleted: number;
   initialDriverStatus: string;
+  /** Presente si el conductor es de flota: el 10% se descuenta de la Billetera Maestra. */
+  companyName?: string;
 }) {
   const { rides: liveRides, loading } = useAvailableRides(driverId);
 
@@ -123,11 +126,25 @@ export function DriverDashboardClient({
       {/* Contenido principal */}
       <main className="max-w-lg mx-auto px-4 pt-4 space-y-4">
         {/* Billetera */}
-        <WalletSummary
-          balance={walletBalance}
-          ridesCompleted={ridesCompleted}
-          totalEarnings={walletBalance}
-        />
+        {companyName ? (
+          <div className="rounded-3xl border border-white/10 bg-[#2A2D35] p-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-white/40">
+              Billetera Maestra de {companyName}
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-400">
+              ${walletBalance.toLocaleString("es-CO")} COP
+            </p>
+            <p className="mt-1 text-xs text-white/40">
+              {ridesCompleted} carreras completadas · el 10% se descuenta de esta billetera.
+            </p>
+          </div>
+        ) : (
+          <WalletSummary
+            balance={walletBalance}
+            ridesCompleted={ridesCompleted}
+            totalEarnings={walletBalance}
+          />
+        )}
 
         {/* Tablero de carreras */}
         {initialDriverStatus === "pending_approval" ? (
@@ -143,6 +160,7 @@ export function DriverDashboardClient({
           <RideBoard
             rides={liveRides}
             walletBalance={walletBalance}
+            companyName={companyName}
             onAcceptRide={handleAcceptRide}
           />
         ) : (

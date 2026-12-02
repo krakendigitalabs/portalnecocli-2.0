@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { awardLoyaltyStar } from "@/data/loyaltyService";
 import { getReservationByReferenceCode } from "@/data/reservationService";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
+import { isValidTopupAmount, parseTopupReference } from "@/lib/wallet/topup";
 import type { EscrowTransaction, EscrowTransactionStatus } from "@/types/escrow";
 
 type WompiTransaction = {
@@ -149,19 +150,20 @@ export async function POST(req: NextRequest) {
 
   // 3. Identificar si es una Recarga de Billetera (Neco-Dispatch) o una Reserva
   if (transaction.reference.startsWith("TOPUP_")) {
-    const [, userId] = transaction.reference.split("_");
+    const target = parseTopupReference(transaction.reference);
 
     if (
       transaction.currency !== "COP" ||
       !Number.isInteger(transaction.amount_in_cents) ||
       transaction.amount_in_cents <= 0 ||
-      transaction.amount_in_cents % 100 !== 0
+      transaction.amount_in_cents % 100 !== 0 ||
+      !isValidTopupAmount(transaction.amount_in_cents / 100)
     ) {
       console.error("[Wompi Webhook] ❌ Monto/moneda TOPUP inválidos:", transaction.id);
       return NextResponse.json({ error: "Invalid TOPUP amount" }, { status: 400 });
     }
 
-    if (!userId) {
+    if (!target) {
       console.error("[Wompi Webhook] ❌ Referencia TOPUP inválida:", transaction.reference);
       return NextResponse.json({ error: "Invalid TOPUP reference" }, { status: 400 });
     }
@@ -169,6 +171,7 @@ export async function POST(req: NextRequest) {
     try {
       const db = getFirestore(getFirebaseAdminApp());
       const amountCOP = transaction.amount_in_cents / 100; // Convertimos de centavos a COP
+      const isCompany = target.kind === "company";
 
       let duplicate = false;
 
@@ -181,25 +184,27 @@ export async function POST(req: NextRequest) {
           return;
         }
 
-        const driverRef = db.collection("drivers").doc(userId);
-        const driverDoc = await t.get(driverRef);
+        const walletRef = db
+          .collection(isCompany ? "transport_companies" : "drivers")
+          .doc(target.id);
+        const walletDoc = await t.get(walletRef);
 
-        if (!driverDoc.exists) {
-          throw new Error("Driver not found");
+        if (!walletDoc.exists) {
+          throw new Error(isCompany ? "Company not found" : "Driver not found");
         }
 
-        const currentBalance = driverDoc.data()?.wallet_balance || 0;
+        const currentBalance = Number(walletDoc.data()?.wallet_balance) || 0;
+        const balanceAfter = currentBalance + amountCOP;
 
         // Sumar la recarga al saldo
-        t.update(driverRef, {
-          wallet_balance: currentBalance + amountCOP,
-        });
+        t.update(walletRef, { wallet_balance: balanceAfter });
 
-        // Registrar la transacción
+        // Registrar la transacción (idempotente por WOMPI-{txId})
         t.set(txRef, {
-          driver_id: userId,
+          ...(isCompany ? { company_id: target.id } : { driver_id: target.id }),
           type: "TOPUP",
           amount: amountCOP,
+          balance_after: balanceAfter,
           gateway_ref: transaction.id,
           created_at: new Date().toISOString(),
           status: "APPROVED",
@@ -211,7 +216,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: "Already processed" }, { status: 200 });
       }
 
-      console.log(`[Wompi Webhook] ✅ Recarga exitosa de ${amountCOP} para conductor ${userId}`);
+      console.log(
+        `[Wompi Webhook] ✅ Recarga exitosa de ${amountCOP} para ${isCompany ? "empresa" : "conductor"} ${target.id}`,
+      );
       return NextResponse.json({ success: true, topup: true }, { status: 200 });
     } catch (error) {
       console.error("[Wompi Webhook] ❌ Error recargando saldo:", error);

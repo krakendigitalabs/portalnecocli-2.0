@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { updateDriverStatusAction } from "@/app/actions/drivers";
+import { AdminDocumentViewer } from "@/components/mobility/admin-document-viewer";
 import { SurfaceCard } from "@/components/ui/surface-card";
+import { toViewerDocuments } from "@/lib/mobility/document-labels";
 
 export function DriverApplicationsPanel({ applications }: { applications: any[] }) {
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -69,6 +71,9 @@ export function DriverApplicationsPanel({ applications }: { applications: any[] 
                   <span className="bg-sand/50 text-ink/70 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">
                     Placa: {app.vehicle_plate}
                   </span>
+                </div>
+                <div className="mt-3">
+                  <AdminDocumentViewer documents={toViewerDocuments(app.documents)} />
                 </div>
               </div>
               <div className="flex gap-2 w-full md:w-auto">

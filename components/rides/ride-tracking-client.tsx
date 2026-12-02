@@ -1,9 +1,20 @@
 "use client";
 
 import { doc, onSnapshot } from "firebase/firestore";
+import {
+  Bike,
+  CheckCircle2,
+  type LucideIcon,
+  MapPin,
+  Navigation,
+  Radio,
+  Satellite,
+  XCircle,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { RideDriverCard } from "@/components/rides/ride-driver-card";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { cancelRideAction } from "@/lib/rides/ride-operations";
@@ -27,7 +38,7 @@ const CANCEL_REASONS = [
 ] as const;
 
 interface StatusUiConfig {
-  icon: string;
+  Icon: LucideIcon;
   iconBg: string;
   title: string;
   titleColor: string;
@@ -36,7 +47,7 @@ interface StatusUiConfig {
 }
 
 const DEFAULT_STATUS_UI: StatusUiConfig = {
-  icon: "📡",
+  Icon: Radio,
   iconBg: "bg-blue-100",
   title: "Actualizando estado...",
   titleColor: "text-ink",
@@ -46,7 +57,7 @@ const DEFAULT_STATUS_UI: StatusUiConfig = {
 
 const STATUS_UI: Record<string, StatusUiConfig> = {
   OPEN: {
-    icon: "📡",
+    Icon: Radio,
     iconBg: "bg-blue-100 animate-bounce",
     title: "Buscando Conductor...",
     titleColor: "text-blue-900",
@@ -54,7 +65,7 @@ const STATUS_UI: Record<string, StatusUiConfig> = {
     subtitleColor: "text-blue-700/60",
   },
   ACCEPTED: {
-    icon: "🏍️",
+    Icon: Bike,
     iconBg: "bg-teal/10 ring-4 ring-teal/20",
     title: "¡Conductor en camino!",
     titleColor: "text-teal",
@@ -62,7 +73,7 @@ const STATUS_UI: Record<string, StatusUiConfig> = {
     subtitleColor: "text-teal/70",
   },
   IN_PROGRESS: {
-    icon: "🛺",
+    Icon: Navigation,
     iconBg: "bg-indigo-100 ring-4 ring-indigo-200",
     title: "En camino al destino",
     titleColor: "text-indigo-700",
@@ -70,7 +81,7 @@ const STATUS_UI: Record<string, StatusUiConfig> = {
     subtitleColor: "text-indigo-700/60",
   },
   COMPLETED: {
-    icon: "✅",
+    Icon: CheckCircle2,
     iconBg: "bg-green-100",
     title: "Carrera Finalizada",
     titleColor: "text-green-700",
@@ -78,7 +89,7 @@ const STATUS_UI: Record<string, StatusUiConfig> = {
     subtitleColor: "text-green-700/60",
   },
   CANCELLED: {
-    icon: "❌",
+    Icon: XCircle,
     iconBg: "bg-red-100",
     title: "Carrera Cancelada",
     titleColor: "text-red-700",
@@ -92,12 +103,6 @@ function extractPlate(driverVehicle?: string | null): string {
   const parts = driverVehicle.split("-");
   const plate = (parts.length > 1 ? parts[1] : parts[0]).trim();
   return plate || "PENDIENTE";
-}
-
-function buildWhatsAppUrl(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const normalized = digits.length === 10 && !digits.startsWith("57") ? `57${digits}` : digits;
-  return `https://wa.me/${normalized}`;
 }
 
 function LocationDisplay({ location }: { location: string }) {
@@ -288,9 +293,7 @@ export function RideTrackingClient({ rideId, userId }: { rideId: string; userId:
           <div
             className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${statusUI.iconBg}`}
           >
-            <span className="text-2xl" aria-hidden="true">
-              {statusUI.icon}
-            </span>
+            <statusUI.Icon aria-hidden="true" className="h-8 w-8" />
           </div>
           <h2 className={`text-xl font-bold ${statusUI.titleColor}`}>{statusUI.title}</h2>
           <p className={`text-sm mt-1 ${statusUI.subtitleColor}`}>
@@ -349,49 +352,30 @@ export function RideTrackingClient({ rideId, userId }: { rideId: string; userId:
                   </div>
                 ) : (
                   <div className="h-[250px] w-full rounded-2xl bg-ink/5 animate-pulse border border-ink/5 flex flex-col items-center justify-center mb-4">
-                    <span className="text-4xl animate-bounce mb-2" aria-hidden="true">
-                      🛰️
-                    </span>
+                    <Satellite aria-hidden="true" className="mb-2 h-10 w-10 animate-bounce text-ink/40" />
                     <p className="text-xs font-bold text-ink/50 text-center px-4 tracking-widest uppercase">
                       Localizando {ride.vehicle_type_requested || "vehículo"}...
                     </p>
                   </div>
                 )}
 
-                <p className="text-xs font-bold text-teal uppercase tracking-wider">
+                <p className="text-xs font-bold text-teal uppercase tracking-wider mb-2">
                   Conductor Asignado
                 </p>
-                <p className="text-lg font-bold text-ink mt-1">
-                  {ride.driver_name || "Por confirmar"}
-                </p>
-                <p className="text-xs font-mono text-ink/60 bg-white inline-block px-2 py-1 rounded mt-2 border border-ink/10">
-                  PLACA: {plate}
-                </p>
-
-                {ride.driver_phone && (
-                  <div className="flex flex-col gap-2 mt-4">
-                    <a
-                      href={`tel:${ride.driver_phone}`}
-                      className="flex-1 text-center bg-white border-2 border-teal text-teal font-bold py-2 rounded-xl text-xs hover:bg-teal/10 transition-colors"
-                    >
-                      📞 Llamar: {ride.driver_phone}
-                    </a>
-                    <a
-                      href={buildWhatsAppUrl(ride.driver_phone)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 text-center bg-teal text-white font-bold py-2 rounded-xl text-xs hover:bg-teal/90 transition-colors"
-                    >
-                      💬 WhatsApp: {ride.driver_phone}
-                    </a>
-                  </div>
-                )}
+                <RideDriverCard ride={ride} />
 
                 {ride.status === "ACCEPTED" && (
-                  <p className="text-xs text-teal/80 font-semibold mt-4 animate-pulse">
-                    📍 Tu conductor va en camino al punto de recogida
+                  <p className="mt-4 flex items-center gap-1 text-xs text-teal/80 font-semibold animate-pulse">
+                    <MapPin aria-hidden="true" className="h-4 w-4" /> Tu conductor va en camino al
+                    punto de recogida
                   </p>
                 )}
+              </div>
+            )}
+
+            {ride.status === "COMPLETED" && ride.driver_id && (
+              <div className="mt-4 pt-4 border-t border-ink/10">
+                <RideDriverCard ride={ride} />
               </div>
             )}
           </div>

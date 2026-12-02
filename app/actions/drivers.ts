@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getServerAuthSession } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/email/resend";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
+import { validateFleetDriverActivation } from "@/lib/fleet/fleet-service";
 import { escapeHtml } from "@/lib/security/html";
 import type { DriverStatus } from "@/types/driver";
 
@@ -48,6 +49,19 @@ export async function updateDriverStatusAction(
     }
 
     const driverData = driverDoc.data() ?? {};
+
+    // Un conductor de flota solo se activa con un vehículo aprobado asignado por su empresa.
+    if (newStatus === "active" && driverData.affiliation_type === "company_driver") {
+      const vehicleId = driverData.assigned_vehicle_id;
+      const vehicleDoc = vehicleId
+        ? await db.collection("vehicles").doc(String(vehicleId)).get()
+        : null;
+      const activationError = validateFleetDriverActivation(
+        driverData,
+        vehicleDoc?.exists ? (vehicleDoc.data() ?? null) : null,
+      );
+      if (activationError) return { success: false, error: activationError };
+    }
 
     // 1. Actualizar estado en Firestore
     await driverRef.update({

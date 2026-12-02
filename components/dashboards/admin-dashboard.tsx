@@ -4,16 +4,19 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { SuperAdminDashboardData } from "@/lib/dashboards/data";
+import type { AdminFleetData } from "@/lib/fleet/fleet-queries";
 import type { EscrowTransaction } from "@/lib/validations/schemas";
 import type { Reservation } from "@/types/reservation";
 import { AllDriversPanel } from "./all-drivers-panel";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import { DriverApplicationsPanel } from "./driver-applications-panel";
 import { DriverCrmPanel } from "./driver-crm-panel";
+import { FleetApprovalsPanel } from "./fleet-approvals-panel";
 import { MerchantApplicationsPanel } from "./merchant-applications-panel";
 
 type AdminDashboardProps = {
   data: SuperAdminDashboardData;
+  fleetData?: AdminFleetData;
 };
 
 /** Formatea un número como pesos colombianos (COP) */
@@ -139,7 +142,7 @@ function EscrowRow({ tx }: { tx: EscrowTransaction }) {
 
 import { SurfaceCard } from "@/components/ui/surface-card";
 
-export function AdminDashboard({ data }: AdminDashboardProps) {
+export function AdminDashboard({ data, fleetData }: AdminDashboardProps) {
   const { kpis, recentReservations, escrowTransactions, businesses, serviceTypeSummary } = data;
   const [showLeads, setShowLeads] = useState(false);
   const [showEscrow, setShowEscrow] = useState(false);
@@ -395,6 +398,18 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
 
       {/* ─── Conductores Activos y Rechazados ─── */}
       <AllDriversPanel drivers={data.allDrivers || []} />
+
+      {fleetData && (
+        <>
+          <div className="h-px w-full bg-ink/8" />
+          <FleetApprovalsPanel
+            fleet={fleetData}
+            drivers={(data.allDrivers || [])
+              .filter((d) => d.status === "active")
+              .map((d) => ({ id: d.id, full_name: d.full_name }))}
+          />
+        </>
+      )}
 
       <div className="h-px w-full bg-ink/8" />
 

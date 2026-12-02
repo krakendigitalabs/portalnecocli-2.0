@@ -8,6 +8,7 @@ import type { Ride } from "@/types/ride";
 interface RideBoardProps {
   rides: Ride[];
   walletBalance: number;
+  companyName?: string;
   onAcceptRide: (rideId: string) => Promise<void>;
 }
 
@@ -15,7 +16,7 @@ interface RideBoardProps {
  * Tablero en tiempo real de carreras disponibles para el conductor.
  * En producción se alimentará con Firestore onSnapshot.
  */
-export function RideBoard({ rides, walletBalance, onAcceptRide }: RideBoardProps) {
+export function RideBoard({ rides, walletBalance, companyName, onAcceptRide }: RideBoardProps) {
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
   const openRides = rides.filter((r) => r.status === "OPEN");
@@ -68,6 +69,7 @@ export function RideBoard({ rides, walletBalance, onAcceptRide }: RideBoardProps
           onAccept={handleAccept}
           isAccepting={false}
           walletBalance={walletBalance}
+          companyName={companyName}
         />
       </div>
     );
@@ -104,6 +106,7 @@ export function RideBoard({ rides, walletBalance, onAcceptRide }: RideBoardProps
             onAccept={handleAccept}
             isAccepting={acceptingId === ride.id}
             walletBalance={walletBalance}
+            companyName={companyName}
           />
         ))}
       </AnimatePresence>

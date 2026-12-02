@@ -45,6 +45,13 @@ const validBody = {
   vehicle_plate: "abc123",
   nequi_number: "3001234567",
   document_id: "1000200300",
+  documents: Object.fromEntries(
+    ["document_front", "document_back", "driver_license", "property_card", "soat", "vehicle_photo", "selfie"].map(
+      (id) => [id, { storagePath: `mobility-docs/drivers/driver-1/${id}`, resourceType: "image", format: "jpg" }],
+    ),
+  ),
+  soat_expires_at: "2027-01-01",
+  accepted_lease_model_at: true,
 };
 
 function createRequest(body: unknown) {
