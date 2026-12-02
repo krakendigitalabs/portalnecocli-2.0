@@ -1,7 +1,7 @@
 import type { DriverProfile, VehicleType } from "@/types/driver";
 import { getVehicleCategory, MAX_RENTAL_HOURS, toCategoryId } from "@/types/mobility";
 import type { Ride, WalletTransaction } from "@/types/ride";
-import { lookupMotocarroTariff } from "./tariff-lookup";
+import { lookupMotocarroTariff, lookupTariff } from "./tariff-lookup";
 
 /** Comisión del portal sobre cada carrera de transporte */
 const PORTAL_TRANSPORT_COMMISSION = 0.1;
@@ -51,7 +51,7 @@ export function estimateRentalFare(vehicleType: VehicleType, hours: number): num
 }
 
 export function clampBasePrice(price: number, vehicleType: VehicleType = "motocarro"): number {
-  const min = Math.max(MIN_RIDE_BASE_PRICE, getVehicleCategory(vehicleType).baseFare);
+  const min = getVehicleCategory(vehicleType).baseFare;
   return Math.min(MAX_RIDE_BASE_PRICE, Math.max(min, price));
 }
 
@@ -60,7 +60,7 @@ export function validateBasePriceBounds(
   price: number,
   vehicleType: VehicleType = "motocarro",
 ): string | null {
-  const min = Math.max(MIN_RIDE_BASE_PRICE, getVehicleCategory(vehicleType).baseFare);
+  const min = getVehicleCategory(vehicleType).baseFare;
   if (!Number.isFinite(price) || price < min || price > MAX_RIDE_BASE_PRICE) {
     return `La tarifa debe estar entre $${min.toLocaleString("es-CO")} y $${MAX_RIDE_BASE_PRICE.toLocaleString("es-CO")} COP.`;
   }
@@ -90,20 +90,44 @@ export function resolveBaseFare(input: {
 
   if (input.originCoords && input.destinationCoords) {
     const km = calculateDistanceKm(input.originCoords, input.destinationCoords);
-    return { basePrice: estimateFareByDistance(km, vehicleType), routeKey: "distancia_gps" };
+    return {
+      basePrice: estimateFareByDistance(km, vehicleType),
+      routeKey: "distancia_gps",
+    };
   }
 
-  const tariff = lookupMotocarroTariff(input.destination);
-  if (tariff) {
-    // El tarifario oficial es de motocarro; se escala el recargo por distancia a la categoría.
-    const extra = Math.max(0, tariff.price - MIN_RIDE_BASE_PRICE);
+  const categoryId = toCategoryId(vehicleType);
+  const officialVehicle =
+    categoryId === "moto"
+      ? "moto"
+      : categoryId === "motocarro"
+        ? "motocarro"
+        : categoryId === "carro_turismo" || categoryId === "carro_particular"
+          ? "taxi"
+          : null;
+  const result = officialVehicle ? lookupTariff(input.destination, officialVehicle) : null;
+  if (result?.matched && result.tariff) {
+    return {
+      basePrice: clampBasePrice(result.tariff.price, vehicleType),
+      routeKey: result.tariff.route,
+    };
+  }
+
+  // Sin tarifa oficial propia: se escala el recargo del tarifario de motocarro a la categoría.
+  const scalable = categoryId === "bus" || categoryId === "carro_turismo" || categoryId === "carro_particular";
+  const motocarro = scalable ? lookupMotocarroTariff(input.destination) : null;
+  if (motocarro) {
+    const extra = Math.max(0, motocarro.price - MIN_RIDE_BASE_PRICE);
     const scaled = category.baseFare + extra * (category.perKmRate / EXTRA_KM_RATE_COP);
     return {
       basePrice: clampBasePrice(Math.round(scaled / 100) * 100, vehicleType),
-      routeKey: tariff.route,
+      routeKey: motocarro.route,
     };
   }
-  return { basePrice: clampBasePrice(category.baseFare, vehicleType), routeKey: "urbano" };
+  return {
+    basePrice: clampBasePrice(category.baseFare, vehicleType),
+    routeKey: "cotizacion_manual",
+  };
 }
 
 /** Vehículos que un conductor puede atender (preparado para categorías ampliadas). */
@@ -137,8 +161,19 @@ export function isNightRate(): boolean {
 /**
  * Calcula el pricing completo de una carrera a partir de la tarifa base.
  */
-export function calculateRidePricing(basePrice: number, nightRate: boolean) {
-  const finalPrice = nightRate ? basePrice * 2 : basePrice;
+export function calculateRidePricing(
+  basePrice: number,
+  nightRate: boolean,
+  vehicleType: VehicleType = "motocarro",
+  isUrban = false,
+) {
+  const category = toCategoryId(vehicleType);
+  const finalPrice =
+    category === "motocarro" && nightRate
+      ? basePrice * 2
+      : category === "moto" && isUrban && nightRate
+        ? 4000
+        : basePrice;
   const portalCommission = Math.round(finalPrice * PORTAL_TRANSPORT_COMMISSION);
   const driverNet = finalPrice - portalCommission;
 

@@ -68,7 +68,7 @@ export const VEHICLE_CATEGORIES: Record<VehicleCategoryId, VehicleCategory> = {
     group: "traslados",
     suggestedCapacity: 2,
     contractModel: "arrendamiento_con_conductor",
-    baseFare: 6600,
+    baseFare: 3000,
     baseDistanceKm: 3,
     perKmRate: 1500,
     perHourRate: 0,

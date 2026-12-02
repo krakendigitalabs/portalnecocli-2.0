@@ -3,6 +3,7 @@
 import { FunctionDeclaration, GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getCachedMarketplaceBusinesses } from "@/app/actions/marketplace";
 import { getServerAuthSession } from "@/lib/auth/server";
+import { TARIFF_KNOWLEDGE_SUMMARY_2026 } from "@/data/tariffs-2026";
 import { VEHICLE_TYPES, type VehicleType } from "@/types/driver";
 import { submitConciergeRequest } from "./concierge";
 
@@ -102,28 +103,8 @@ PAQUETES PORTAL:
 - Aventura Islas + Noche: $438.900/persona
 - Plan Familiar/Grupal: $550.000/grupo de 4
 
---- 3. TARIFARIO MOTOTAXI 2026 ---
-CASCO URBANO: Urbana sencilla $3.000 | Nocturna (después 8pm): $4.000
-VÍA TOTUMO: Casa Blanca $10.000 | Totumo $15.000 | Caimán $22.000 | Tie $26.000
-VÍA PUEBLO NUEVO: La Escoba $8.000 | Sevilla $17.000 | Pueblo Nuevo $35.000 | Brisas del Río $40.000 | Tulapita $50.000
-VÍA MELLITO: Villa Lucia $6.000 | Caribia $20.000 | Mellito $20.000 | Mulatos $35.000
-VÍA MONCHOLO: La Y $5.000 | Moncholo $12.000 | Nuevo Oriente $17.000
-VÍA CAÑA FLECHAL: Mirador $4.000 | San Sebastián $6.000 | Peniel $8.000 | Río $12.000 | Marimonda $25.000 | Cerro del Águila $60.000
-
---- 4. TARIFARIO MOTOCARRO 2026 ---
-NOTA: Tarifa Nocturna (después de 8pm) es el DOBLE del precio normal.
-CASCO URBANO: Carrera base $6.600 COP
-VÍA SAN SEBASTIÁN: Mirador $7.700 | Las Flores $11.000 | Peniel $16.500 | Río Necoclí $29.700 | La Mesa $39.600 | Marimonda $66.000 | Lechugal $82.500
-VÍA MELLITO: Aeropuerto $13.200 | Caribia $49.500 | Mellito $38.500 | Limoncito $60.500 | Cativo $66.000 | Zapata $93.500
-VÍA PUEBLO NUEVO: Bobal $13.200 | Pueblo Nuevo $66.000 | Brisas del Río $77.000 | Tulapita $99.000 | Paraíso Tulapa $110.000
-VÍA TOTUMO: Casa Blanca $19.800 | Totumo $27.500 | Puente Caimán $38.500
-VÍA GARITON: Guacamaya $33.000 | Gariton $44.000 | Almácigo $71.500
-VÍA MONCHOLO: La Y $13.200 | Moncholo $26.400 | Nuevo Oriente $33.000 | Finca La Gloria $55.000
-
---- 5. TARIFARIO TAXI AMARILLO 2026 ---
-RUTAS URBANAS: Urbana $9.000 | Hospital-Aeropuerto $18.000 | Plaza-Aeropuerto $15.000
-RUTAS RURALES: Bobal $18.000 | Casa Blanca $24.000-$27.000 | Totumo $28.000-$32.000 | Moncholo $45.000 | Caribia $60.000 | Pueblo Nuevo $120.000 | Brisas del Río $130.000 | Mello Villavicencio $170.000 | Mulatos $70.000 | Zapata $100.000
-INTERMUNICIPALES: Turbo $125.000 | Apartadó $202.000 | Aeropuerto Carepa $240.000 | San Juan de Urabá $190.000 | Arboletes $220.000
+--- 3. TARIFARIOS OFICIALES DE MOVILIDAD 2026 ---
+${TARIFF_KNOWLEDGE_SUMMARY_2026}
 
 --- 6. LANCHAS DE TRANSPORTE MARÍTIMO ---
 - Necoclí → Capurganá: Ida $104.500 | I/V $209.000

@@ -119,10 +119,10 @@ describe("server-side fare resolution", () => {
     });
   });
 
-  it("falls back to the minimum urban fare for unknown destinations", () => {
+  it("marks unknown destinations for manual quotation", () => {
     expect(resolveBaseFare({ destination: "zzzz inexistente 12345" })).toEqual({
       basePrice: MIN_RIDE_BASE_PRICE,
-      routeKey: "urbano",
+      routeKey: "cotizacion_manual",
     });
   });
 

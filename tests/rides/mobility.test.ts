@@ -32,7 +32,7 @@ describe("VEHICLE_CATEGORIES", () => {
     for (const id of VEHICLE_CATEGORY_IDS) {
       const c = VEHICLE_CATEGORIES[id];
       expect(c.id).toBe(id);
-      expect(c.baseFare).toBeGreaterThanOrEqual(6600);
+      expect(c.baseFare).toBeGreaterThanOrEqual(3000);
       expect(c.suggestedCapacity).toBeGreaterThan(0);
       expect(c.contractModel).toBe(
         c.group === "micromovilidad" ? "alquiler_vehiculo" : "arrendamiento_con_conductor",

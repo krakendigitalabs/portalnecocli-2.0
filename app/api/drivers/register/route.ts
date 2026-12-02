@@ -8,6 +8,13 @@ import { createDriverIfAbsent, describeExistingDriver } from "@/lib/rides/driver
 import { escapeHtml } from "@/lib/security/html";
 import { enforceRateLimit, rateLimitPolicies } from "@/lib/security/rate-limit";
 import { VEHICLE_TYPES } from "@/types/driver";
+import { getVehicleCategory } from "@/types/mobility";
+
+const storedDocumentSchema = z.object({
+  storagePath: z.string().trim().min(1).max(300),
+  resourceType: z.enum(["raw", "image"]),
+  format: z.string().trim().min(1).max(20),
+});
 
 const driverRegistrationSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
@@ -23,7 +30,25 @@ const driverRegistrationSchema = z.object({
     .regex(/^\d{5,15}$/),
   vehicle_description: z.string().trim().max(500).optional(),
   cooperative: z.string().trim().max(120).optional(),
+  documents: z.record(z.string(), storedDocumentSchema),
+  soat_expires_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  accepted_lease_model_at: z.literal(true),
 });
+
+function getRequiredDocumentIds(vehicleType: (typeof VEHICLE_TYPES)[number]): string[] {
+  if (getVehicleCategory(vehicleType).group === "micromovilidad") {
+    return ["document_front", "document_back", "selfie", "vehicle_photo_serial"];
+  }
+  return [
+    "document_front",
+    "document_back",
+    "driver_license",
+    "property_card",
+    "soat",
+    "vehicle_photo",
+    "selfie",
+  ];
+}
 
 /**
  * POST /api/drivers/register
@@ -56,6 +81,24 @@ export async function POST(request: Request) {
       );
     }
     const data = parsedBody.data;
+    const requiredDocumentIds = getRequiredDocumentIds(data.vehicle_type);
+    const driverDocumentPrefix = `mobility-docs/drivers/${session.user.uid}/`;
+    const hasValidDocuments = requiredDocumentIds.every((documentId) => {
+      const document = data.documents[documentId];
+      return document?.storagePath.startsWith(driverDocumentPrefix);
+    });
+    if (!hasValidDocuments) {
+      return NextResponse.json(
+        { error: "Faltan documentos válidos cargados desde tu cuenta." },
+        { status: 400 },
+      );
+    }
+    if (requiredDocumentIds.includes("soat") && !data.soat_expires_at) {
+      return NextResponse.json(
+        { error: "Debes indicar la fecha de vencimiento del SOAT." },
+        { status: 400 },
+      );
+    }
 
     if (!hasFirebaseAdminConfig()) {
       console.error("[NECO-DISPATCH] Firebase Admin no configurado; registro rechazado.");
@@ -75,6 +118,10 @@ export async function POST(request: Request) {
       vehicle_plate: data.vehicle_plate.toUpperCase(),
       vehicle_description: data.vehicle_description || "",
       cooperative: data.cooperative || "",
+      documents: data.documents,
+      soat_expires_at: data.soat_expires_at || "",
+      accepted_lease_model_at: now,
+      commission_rate: 0.1,
       status: "pending_approval",
       availability: "offline",
       wallet_balance: 0,

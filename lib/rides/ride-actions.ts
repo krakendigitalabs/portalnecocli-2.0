@@ -232,7 +232,12 @@ export async function createRideAction(
       origin: data.origin,
       destination: data.destination,
       route_key: fare.routeKey,
-      ...calculateRidePricing(fare.basePrice, !isRental && isNightRate()),
+      ...calculateRidePricing(
+        fare.basePrice,
+        !isRental && isNightRate(),
+        data.vehicleType,
+        fare.routeKey === "urbano" || fare.routeKey.includes("urbanas"),
+      ),
       client_name: data.clientName,
       client_phone: data.clientPhone,
       client_uid: user.uid,
