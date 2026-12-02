@@ -5,7 +5,16 @@ import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebas
 import { reportSystemError } from "@/lib/observability/error-reporter";
 import { generateMaritimeTicketPdf } from "@/lib/pdf/maritime-ticket-pdf";
 
-const PORTAL_EMAIL = process.env.PORTAL_NOTIFICATION_EMAIL || "portalnecocli@gmail.com";
+const PORTAL_EMAIL = resolveEmail(process.env.PORTAL_NOTIFICATION_EMAIL, "portalnecocli@gmail.com");
+
+// Las variables de entorno pegadas en Vercel suelen traer comillas o espacios literales.
+function resolveEmail(raw: string | undefined, fallback: string): string {
+  const cleaned = raw
+    ?.trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+  return cleaned && z.string().email().safeParse(cleaned).success ? cleaned : fallback;
+}
 
 const PassengerSchema = z.object({
   name: z.string().min(2, "Nombre del pasajero requerido (mínimo 2 caracteres)"),
@@ -215,8 +224,8 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
       validatedData.operator === "caribe" ? "El Caribe S.A.S." : "Sol y Playa S.A.S.";
     const operatorEmail =
       validatedData.operator === "caribe"
-        ? process.env.CARIBE_SAS_EMAIL || "operadormaritimocaribesas@gmail.com"
-        : process.env.SOL_PLAYA_EMAIL || "reservastransportessolyplaya@gmail.com";
+        ? resolveEmail(process.env.CARIBE_SAS_EMAIL, "operadormaritimocaribesas@gmail.com")
+        : resolveEmail(process.env.SOL_PLAYA_EMAIL, "reservastransportessolyplaya@gmail.com");
 
     // El correo del cliente es opcional: portal y naviera se notifican siempre.
     if (!process.env.RESEND_API_KEY) {

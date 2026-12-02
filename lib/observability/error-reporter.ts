@@ -124,9 +124,13 @@ export async function reportSystemError(input: SystemErrorInput): Promise<void> 
     }
   }
 
-  // 3b. Alerta por correo vía Resend en producción
+  // 3b. Alerta por correo vía Resend: desactivada por defecto (activar con ERROR_ALERT_EMAIL_ENABLED=true)
   const alertEmail = process.env.ERROR_ALERT_EMAIL?.trim() || "portalnecocli@gmail.com";
-  if (environment === "production" && process.env.RESEND_API_KEY) {
+  if (
+    process.env.ERROR_ALERT_EMAIL_ENABLED === "true" &&
+    environment === "production" &&
+    process.env.RESEND_API_KEY
+  ) {
     try {
       const { Resend } = await import("resend");
       const resend = new Resend(process.env.RESEND_API_KEY);
