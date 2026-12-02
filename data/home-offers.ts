@@ -1,6 +1,7 @@
 import { touristPackages } from "@/data/tourist-packages";
+import { SALES_WHATSAPP_PHONE } from "@/lib/constants/contact";
 
-export const SALES_WHATSAPP_PHONE = "573217511866";
+export { SALES_WHATSAPP_PHONE };
 
 export type HomePackage = Readonly<{
   id: string;
