@@ -1,8 +1,18 @@
 import { redirect } from "next/navigation";
 import { RideMapWrapper } from "@/components/rides/ride-map-wrapper";
 import { getServerAuthSession } from "@/lib/auth/server";
+import { POPULAR_DESTINATIONS } from "@/lib/rides/popular-destinations";
+import { isVehicleCategoryId } from "@/types/mobility";
 
-export default async function PedirVehiculoPage() {
+export default async function PedirVehiculoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ vehicle?: string; dest?: string }>;
+}) {
+  const { vehicle, dest } = await searchParams;
+  const initialVehicle = vehicle && isVehicleCategoryId(vehicle) ? vehicle : undefined;
+  const initialDestination = POPULAR_DESTINATIONS.find((item) => item.id === dest)?.id;
+
   const session = await getServerAuthSession();
   if (!session) {
     redirect("/ingresar");
@@ -19,9 +29,10 @@ export default async function PedirVehiculoPage() {
         </div>
 
         <RideMapWrapper
-          userId={session.user.uid}
           userName={session.user.displayName || "Turista"}
           userPhone={"No registrado"}
+          initialVehicle={initialVehicle}
+          initialDestination={initialDestination}
         />
       </div>
     </main>

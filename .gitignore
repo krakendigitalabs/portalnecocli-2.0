@@ -16,3 +16,5 @@ pnpm-debug.log*
 playwright-report/
 test-results/
 .vscode/
+
+docs/*.pdf

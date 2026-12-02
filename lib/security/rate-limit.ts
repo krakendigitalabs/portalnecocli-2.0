@@ -12,6 +12,7 @@ export const rateLimitPolicies = {
   contact: { name: "contact", limit: 5, window: "10 m" },
   driverRegistration: { name: "driver-registration", limit: 5, window: "1 h" },
   reservations: { name: "reservations", limit: 10, window: "10 m" },
+  rideCreation: { name: "ride-creation", limit: 5, window: "10 m" },
 } satisfies Record<string, RateLimitPolicy>;
 
 let redis: Redis | null | undefined;
@@ -51,6 +52,25 @@ function getLimiter(policy: RateLimitPolicy, client: Redis): Ratelimit {
     limiters.set(policy.name, limiter);
   }
   return limiter;
+}
+
+/**
+ * Límite por identificador arbitrario (p. ej. uid autenticado). Retorna true si se superó.
+ * Mismo criterio fail-open que enforceRateLimit.
+ */
+export async function isRateLimited(identifier: string, policy: RateLimitPolicy): Promise<boolean> {
+  const client = getRedis();
+  if (!client) {
+    return false;
+  }
+
+  try {
+    const result = await getLimiter(policy, client).limit(identifier);
+    return !result.success;
+  } catch (error) {
+    console.error("[RateLimit] No se pudo consultar el almacén de límites:", error);
+    return false;
+  }
 }
 
 /**

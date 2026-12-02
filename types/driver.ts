@@ -1,9 +1,11 @@
 import type { PayoutMethod } from "@/types/escrow";
+import { LEGACY_VEHICLE_TYPES, VEHICLE_CATEGORY_IDS } from "@/types/mobility";
 
 /**
  * Tipos de vehículo soportados en el sistema de despacho.
  */
-export type VehicleType = "mototaxi" | "motocarro" | "taxi" | "lancha";
+export const VEHICLE_TYPES = [...VEHICLE_CATEGORY_IDS, ...LEGACY_VEHICLE_TYPES] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
 
 /**
  * Estado del conductor en la plataforma.
@@ -11,8 +13,9 @@ export type VehicleType = "mototaxi" | "motocarro" | "taxi" | "lancha";
  * - active: Aprobado y habilitado para operar.
  * - suspended: Suspendido temporalmente por el admin.
  * - inactive: Desactivado voluntariamente o por inactividad prolongada.
+ * - rejected: Solicitud denegada por el admin.
  */
-export type DriverStatus = "pending_approval" | "active" | "suspended" | "inactive";
+export type DriverStatus = "pending_approval" | "active" | "suspended" | "inactive" | "rejected";
 
 /**
  * Disponibilidad operativa del conductor en tiempo real.
@@ -40,12 +43,23 @@ export interface DriverProfile {
   photo_url?: string;
   /** Tipo de vehículo que opera */
   vehicle_type: VehicleType;
+  /** Tipos de vehículo adicionales que puede atender (categoría ampliada). Si falta, solo ehicle_type. */
+  vehicle_types?: VehicleType[];
   /** Placa oficial o identificación interna del vehículo */
   vehicle_plate: string;
   /** Descripción informal del vehículo (ej. "La Fiera 04") */
   vehicle_description?: string;
   /** Cooperativa o empresa a la que pertenece */
   cooperative?: string;
+  /** Tipo de afiliación (retrocompatible: si falta, es independiente). */
+  affiliation_type?: "independent" | "company";
+  company_id?: string;
+  company_name?: string;
+  assigned_vehicle_id?: string;
+  /** Foto pública del conductor mostrada al cliente. */
+  driver_photo_url?: string;
+  /** Calificación pública mostrada al cliente. */
+  driver_rating?: number;
   /** Estado de aprobación en la plataforma */
   status: DriverStatus;
   /** Disponibilidad operativa en tiempo real */

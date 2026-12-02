@@ -1,4 +1,5 @@
 import type { VehicleType } from "@/types/driver";
+import type { ContractModel } from "@/types/mobility";
 
 /**
  * Estados del ciclo de vida de una carrera (Ride).
@@ -70,6 +71,17 @@ export interface Ride {
   driver_vehicle?: string;
   /** Teléfono de contacto del conductor */
   driver_phone?: string;
+  /** Datos denormalizados del vehículo asignado (retrocompatibles). */
+  vehicle_photo_url?: string;
+  vehicle_model?: string;
+  vehicle_plate?: string;
+  driver_photo_url?: string;
+  driver_rating?: number;
+  /** Contrato digital aceptado por el cliente al solicitar. */
+  lease_contract_type?: ContractModel;
+  lease_accepted_by_client_at?: string;
+  /** Horas de alquiler (solo micromovilidad). */
+  rental_hours?: number;
   /** Geolocalización en tiempo real del conductor (si está transmitiendo) */
   driver_location?: { lat: number; lng: number };
 

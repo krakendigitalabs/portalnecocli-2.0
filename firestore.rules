@@ -65,7 +65,11 @@ service cloud.firestore {
       allow update: if request.auth != null
         && request.auth.uid == driverId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['availability', 'phone', 'whatsapp', 'photo_url', 'vehicle_description', 'updated_at']);
+          .hasOnly(['availability', 'phone', 'whatsapp', 'photo_url', 'vehicle_description', 'updated_at'])
+        && (
+          !('availability' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          request.resource.data.availability in ['online', 'offline']
+        );
       allow delete: if false;
     }
 

@@ -16,11 +16,21 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { createRideAction } from "@/lib/rides/ride-actions";
+import { calculateDistanceKm, resolveBaseFare } from "@/lib/rides/ride-service";
+import {
+  CONTRACT_MODEL_LABELS,
+  MAX_RENTAL_HOURS,
+  VEHICLE_CATEGORIES,
+  VEHICLE_CATEGORY_IDS,
+  type VehicleCategoryId,
+} from "@/types/mobility";
 
 export interface RideMapProps {
-  userId: string;
   userName: string;
   userPhone: string;
+  initialVehicle?: VehicleCategoryId;
+  /** Destino del tarifario oficial (ej. "mirador") para estimar sin marcar el mapa. */
+  initialDestination?: string;
 }
 
 interface Coords {
@@ -29,9 +39,6 @@ interface Coords {
 }
 
 const NECOCLI_CENTER: Coords = { lat: 8.4239, lng: -76.7828 };
-const BASE_FARE_COP = 6600;
-const BASE_DISTANCE_KM = 3;
-const EXTRA_KM_RATE_COP = 1500;
 
 function createPinIcon(bgColor: string, emoji: string) {
   return L.divIcon({
@@ -60,26 +67,6 @@ function createPinIcon(bgColor: string, emoji: string) {
 
 const originIcon = createPinIcon("#16a34a", "📍");
 const destinationIcon = createPinIcon("#dc2626", "🏁");
-
-function calculateDistanceKm(a: Coords, b: Coords): number {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * (Math.PI / 180);
-  const dLon = (b.lng - a.lng) * (Math.PI / 180);
-  const x =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(a.lat * (Math.PI / 180)) *
-      Math.cos(b.lat * (Math.PI / 180)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-  return R * c;
-}
-
-function estimateFare(distanceKm: number): number {
-  const extraKm = Math.max(0, distanceKm - BASE_DISTANCE_KM);
-  const raw = BASE_FARE_COP + extraKm * EXTRA_KM_RATE_COP;
-  return Math.max(BASE_FARE_COP, Math.round(raw / 100) * 100);
-}
 
 async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   const controller = new AbortController();
@@ -144,7 +131,12 @@ function RecenterButton({ target }: { target: Coords }) {
   );
 }
 
-export default function RideMapClient({ userId, userName, userPhone }: RideMapProps) {
+export default function RideMapClient({
+  userName,
+  userPhone,
+  initialVehicle = "motocarro",
+  initialDestination,
+}: RideMapProps) {
   const router = useRouter();
   const [origin, setOrigin] = useState<Coords | null>(null);
   const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
@@ -153,7 +145,13 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
   const [phoneInput, setPhoneInput] = useState(userPhone || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [vehicle, setVehicle] = useState<VehicleCategoryId>(initialVehicle);
+  const [passengers, setPassengers] = useState(1);
+  const [rentalHours, setRentalHours] = useState(1);
+  const [leaseAccepted, setLeaseAccepted] = useState(false);
+  const [gpsAttempt, setGpsAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gpsAttempt re-ejecuta la geolocalización al reintentar
   useEffect(() => {
     let cancelled = false;
 
@@ -191,7 +189,7 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [gpsAttempt]);
 
   const originEventHandlers = useMemo<L.LeafletEventHandlerFnMap>(
     () => ({
@@ -218,15 +216,36 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
     );
   }
 
+  const category = VEHICLE_CATEGORIES[vehicle];
+  const isRental = category.group === "micromovilidad";
+  const hasDestination = isRental || Boolean(destination) || Boolean(initialDestination);
   const distance = destination ? calculateDistanceKm(origin, destination) : 0;
-  const estimatedFare = destination ? estimateFare(distance) : 0;
+  const estimatedFare = hasDestination
+    ? resolveBaseFare({
+        destination: initialDestination ?? "",
+        vehicleType: vehicle,
+        rentalHours,
+        originCoords: origin,
+        destinationCoords: destination ?? undefined,
+      }).basePrice
+    : 0;
   const cleanPhone = phoneInput.replace(/\D/g, "");
 
+  function handleSelectVehicle(next: VehicleCategoryId) {
+    setVehicle(next);
+    setPassengers((current) => Math.min(current, VEHICLE_CATEGORIES[next].suggestedCapacity));
+  }
+
   async function handleRequestRide() {
-    if (!origin || !destination || loading) return;
+    if (!origin || !hasDestination || loading) return;
 
     if (cleanPhone.length < 7) {
       setError("Ingresa un número de celular válido para que el conductor pueda contactarte.");
+      return;
+    }
+
+    if (!leaseAccepted) {
+      setError("Debes aceptar el contrato digital para continuar.");
       return;
     }
 
@@ -235,22 +254,28 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
 
     try {
       const originAddress = await getAddressFromCoords(origin.lat, origin.lng);
-      const destAddress = await getAddressFromCoords(destination.lat, destination.lng);
+      const destAddress = destination
+        ? await getAddressFromCoords(destination.lat, destination.lng)
+        : isRental
+          ? "Alquiler en Necoclí"
+          : (initialDestination ?? "Necoclí");
 
       const res = await createRideAction({
-        clientUid: userId,
         clientName: userName,
         clientPhone: cleanPhone,
         origin: originAddress,
         destination: destAddress,
-        vehicleType: "motocarro",
-        passengerCount: 1,
+        vehicleType: vehicle,
+        passengerCount: passengers,
         source: "web_form",
-        estimatedFare,
+        leaseAccepted,
+        ...(isRental ? { rentalHours } : {}),
+        originCoords: origin,
+        ...(destination ? { destinationCoords: destination } : {}),
         notes: notes.trim(),
       });
 
-      if (res.success && res.id) {
+      if (res.success) {
         router.push(`/customer/viajes/${res.id}`);
       } else {
         setError(res.error || "Error al solicitar la carrera.");
@@ -319,7 +344,92 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
       </div>
 
       <SurfaceCard className="p-6 rounded-[24px]">
+        {usedFallbackOrigin && (
+          <button
+            type="button"
+            onClick={() => setGpsAttempt((n) => n + 1)}
+            className="mb-4 text-xs font-bold text-teal underline"
+          >
+            Reintentar GPS
+          </button>
+        )}
+
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/60">
+            Tipo de vehículo
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {VEHICLE_CATEGORY_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === vehicle}
+                onClick={() => handleSelectVehicle(id)}
+                className={`rounded-xl border px-3 py-3 text-left text-xs font-bold transition-all ${
+                  id === vehicle
+                    ? "border-teal bg-teal/10 text-ink"
+                    : "border-ink/10 bg-white text-ink/70 hover:border-teal/40"
+                }`}
+              >
+                {VEHICLE_CATEGORIES[id].label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-ink/50">{category.description}</p>
+        </div>
+
         <div className="space-y-4 mb-6">
+          {category.suggestedCapacity > 1 && (
+            <div>
+              <label
+                htmlFor="ride-passengers"
+                className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
+              >
+                Pasajeros (máx. {category.suggestedCapacity})
+              </label>
+              <input
+                id="ride-passengers"
+                type="number"
+                min={1}
+                max={category.suggestedCapacity}
+                value={passengers}
+                onChange={(e) =>
+                  setPassengers(
+                    Math.min(category.suggestedCapacity, Math.max(1, Number(e.target.value) || 1)),
+                  )
+                }
+                className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30"
+              />
+            </div>
+          )}
+
+          {isRental && (
+            <div>
+              <label
+                htmlFor="ride-hours"
+                className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
+              >
+                Horas de alquiler (máx. {MAX_RENTAL_HOURS})
+              </label>
+              <input
+                id="ride-hours"
+                type="number"
+                min={1}
+                max={MAX_RENTAL_HOURS}
+                value={rentalHours}
+                onChange={(e) =>
+                  setRentalHours(
+                    Math.min(
+                      MAX_RENTAL_HOURS,
+                      Math.max(1, Math.round(Number(e.target.value)) || 1),
+                    ),
+                  )
+                }
+                className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30"
+              />
+            </div>
+          )}
+
           {!userPhone && (
             <div>
               <label
@@ -358,16 +468,31 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
           </div>
         </div>
 
+        <label className="mb-6 flex items-start gap-3 rounded-xl border border-ink/10 bg-white/60 p-4 text-xs text-ink/70">
+          <input
+            type="checkbox"
+            checked={leaseAccepted}
+            onChange={(e) => setLeaseAccepted(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-teal"
+          />
+          <span>
+            Acepto el <strong>{CONTRACT_MODEL_LABELS[category.contractModel]}</strong>, la comisión
+            del 10% del portal y que el servicio se presta por el aliado verificado que lo acepte.
+          </span>
+        </label>
+
         <div className="flex flex-col md:flex-row gap-6 justify-between items-center pt-4 border-t border-ink/5">
           <div className="space-y-1 text-center md:text-left w-full md:w-auto">
             <p className="text-[10px] font-bold text-ink/40 uppercase tracking-widest">
               Resumen Estimado
             </p>
-            {destination ? (
+            {hasDestination ? (
               <>
-                <p className="text-lg font-black text-ink">
-                  Distancia aprox.: {distance.toFixed(2)} km
-                </p>
+                {destination && (
+                  <p className="text-lg font-black text-ink">
+                    Distancia aprox.: {distance.toFixed(2)} km
+                  </p>
+                )}
                 <p className="text-3xl font-black text-coral">
                   ${estimatedFare.toLocaleString("es-CO")}{" "}
                   <span className="text-sm font-semibold text-coral/60">COP</span>
@@ -383,11 +508,11 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
           <Button
             type="button"
             onClick={handleRequestRide}
-            disabled={!destination || loading}
+            disabled={!hasDestination || !leaseAccepted || loading}
             size="lg"
             className="w-full md:w-auto rounded-full font-bold tracking-wide py-6"
           >
-            {loading ? "Procesando..." : "📍 Solicitar Vehículo"}
+            {loading ? "Procesando..." : isRental ? "Solicitar alquiler" : "Solicitar vehículo"}
           </Button>
         </div>
 
