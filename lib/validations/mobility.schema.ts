@@ -23,6 +23,12 @@ export const mobilityDocumentRefSchema = z.object({
     .refine((value) => !value.includes(".."), "Ruta de documento inválida"),
   resourceType: z.enum(["raw", "image"]),
   format: z.string().trim().regex(/^[a-z0-9]{1,20}$/i),
+  publicUrl: z
+    .string()
+    .url()
+    .max(500)
+    .startsWith("https://res.cloudinary.com/")
+    .optional(),
 });
 
 export const vehicleCategorySchema = z.enum(VEHICLE_CATEGORY_IDS);

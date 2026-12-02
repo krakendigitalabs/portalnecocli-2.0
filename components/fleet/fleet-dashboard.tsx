@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FleetDriverForm } from "@/components/fleet/fleet-driver-form";
 import { FleetVehicleForm } from "@/components/fleet/fleet-vehicle-form";
+import { WalletRecharge } from "@/components/driver/wallet-recharge";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { assignFleetDriverAction, toggleVehicleAvailabilityAction } from "@/lib/fleet/fleet-actions";
 import type { FleetOverview } from "@/lib/fleet/fleet-queries";
@@ -61,9 +62,17 @@ export function FleetDashboard({ overview }: { overview: FleetOverview }) {
           <h2 className="text-xl font-bold text-ink">Billetera Maestra</h2>
           <p className="mt-3 text-4xl font-extrabold text-teal">{cop.format(company.wallet_balance)}</p>
           <p className="mt-1 text-xs text-ink/55">
-            Se descuenta automáticamente el 10% de comisión por cada viaje de tus vehículos. Las
-            recargas las acredita el equipo administrativo.
+            Se descuenta automáticamente el 10% de comisión por cada viaje de tus vehículos.
+            Recárgala con Wompi (Nequi, Bancolombia o PSE); el saldo se acredita al confirmarse el
+            pago.
           </p>
+          <div className="mt-5">
+            <WalletRecharge
+              target={{ kind: "company", id: company.id }}
+              redirectUrl="/fleet"
+              title="Recargar Billetera Maestra"
+            />
+          </div>
           <ul className="mt-5 space-y-2">
             {transactions.length === 0 && (
               <li className="text-sm text-ink/50">Aún no hay movimientos.</li>

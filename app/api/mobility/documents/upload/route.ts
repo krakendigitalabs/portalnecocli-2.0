@@ -52,6 +52,7 @@ export async function POST(request: Request) {
       mimeType: file.type,
       folder,
       publicId: `${docType}-${Date.now()}`,
+      isPublic: docType === "vehicle_photo" && !file.type.includes("pdf"),
     });
 
     return NextResponse.json(stored);

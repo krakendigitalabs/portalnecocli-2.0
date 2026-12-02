@@ -68,6 +68,14 @@ export function areDocumentPathsOwned(
   return true;
 }
 
+/** Foto pública del vehículo: solo se acepta una URL de Cloudinary (`type: "upload"`) de la propia ruta. */
+export function resolveVehiclePhotoUrl(photo: MobilityDocumentRef): string | undefined {
+  const url = photo.publicUrl;
+  if (!url || !url.startsWith("https://res.cloudinary.com/")) return undefined;
+  if (url.includes("/authenticated/") || !url.includes(photo.storagePath)) return undefined;
+  return url;
+}
+
 export type VehicleDocumentsInput = {
   category: VehicleCategoryId;
   photo: MobilityDocumentRef;
@@ -102,6 +110,17 @@ export function validateVehicleDocuments(
 /** Una unidad solo puede activarse o desactivarse cuando ya fue aprobada. */
 export function canToggleAvailability(vehicle: Pick<FleetVehicle, "verification_status">): boolean {
   return vehicle.verification_status === "approved";
+}
+
+/** Activar un conductor de flota exige un vehículo asignado que exista y esté aprobado. */
+export function validateFleetDriverActivation(
+  driver: { assigned_vehicle_id?: unknown },
+  vehicle: { verification_status?: unknown } | null,
+): string | null {
+  if (!driver.assigned_vehicle_id || !vehicle || vehicle.verification_status !== "approved") {
+    return "No se puede activar: la empresa debe asignarle primero un vehículo aprobado a este conductor.";
+  }
+  return null;
 }
 
 type AssignmentContext = {

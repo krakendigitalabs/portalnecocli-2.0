@@ -2,7 +2,7 @@
 
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
-import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+import { getFirebaseAdminApp, getFirebaseAdminAuth, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import { requireSessionUser, toErrorMessage } from "@/lib/rides/session";
 import {
   fleetDriverInputSchema,
@@ -13,6 +13,7 @@ import {
   areDocumentPathsOwned,
   canManageCompany,
   canToggleAvailability,
+  resolveVehiclePhotoUrl,
   validateDriverAssignment,
   validateVehicleDocuments,
 } from "./fleet-service";
@@ -71,6 +72,7 @@ export async function registerFleetVehicleAction(input: unknown): Promise<FleetA
       return { success: false, error: "Ya existe un vehículo con esa placa o serial." };
     }
 
+    const photoUrl = resolveVehiclePhotoUrl(data.photo);
     const now = new Date().toISOString();
     const ref = vehicles.doc();
     const vehicle: Omit<FleetVehicle, "id"> = {
@@ -82,6 +84,7 @@ export async function registerFleetVehicleAction(input: unknown): Promise<FleetA
       plate_or_serial: data.plate_or_serial,
       capacity: data.capacity,
       photo: data.photo,
+      ...(photoUrl ? { photo_url: photoUrl } : {}),
       documents: data.documents,
       ...(data.soat_expires_at ? { soat_expires_at: data.soat_expires_at } : {}),
       verification_status: "pending",
@@ -156,26 +159,52 @@ export async function linkFleetDriverAction(input: unknown): Promise<FleetAction
     }
 
     const now = new Date().toISOString();
-    const ref = drivers.doc();
-    await ref.set({
-      full_name: data.full_name,
-      document_id: data.document_id,
-      phone: data.phone,
-      whatsapp: data.phone,
-      email: data.email,
-      affiliation_type: "company_driver",
-      company_id: loaded.company.id,
-      company_name: loaded.company.legal_name,
-      documents: data.documents,
-      status: "pending_approval",
-      availability: "offline",
-      wallet_balance: 0,
-      total_rides_completed: 0,
-      average_rating: 5.0,
-      commission_rate: 0.1,
-      created_at: now,
-      updated_at: now,
+    let uid: string;
+    try {
+      uid = (await getFirebaseAdminAuth().getUserByEmail(data.email)).uid;
+    } catch (error: unknown) {
+      if ((error as { code?: string }).code === "auth/user-not-found") {
+        return {
+          success: false,
+          error:
+            "El conductor debe crear primero su cuenta en /ingresar con este correo antes de vincularlo a tu flota.",
+        };
+      }
+      throw error;
+    }
+
+    // Documento bajo el uid real para que las acciones de carrera (drivers/{session.uid}) lo encuentren.
+    const ref = drivers.doc(uid);
+    const created = await db().runTransaction(async (t) => {
+      if ((await t.get(ref)).exists) return false;
+      t.create(ref, {
+        full_name: data.full_name,
+        document_id: data.document_id,
+        phone: data.phone,
+        whatsapp: data.phone,
+        email: data.email,
+        auth_uid: uid,
+        affiliation_type: "company_driver",
+        company_id: loaded.company.id,
+        company_name: loaded.company.legal_name,
+        documents: data.documents,
+        status: "pending_approval",
+        availability: "offline",
+        wallet_balance: 0,
+        total_rides_completed: 0,
+        average_rating: 5.0,
+        commission_rate: 0.1,
+        created_at: now,
+        updated_at: now,
+      });
+      return true;
     });
+    if (!created) {
+      return {
+        success: false,
+        error: "Este conductor ya tiene un perfil registrado (propio o de otra flota). No se sobrescribió.",
+      };
+    }
 
     revalidatePath("/fleet");
     return { success: true, id: ref.id };

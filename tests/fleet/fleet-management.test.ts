@@ -5,25 +5,41 @@ const mocks = vi.hoisted(() => ({
   getServerAuthSession: vi.fn(),
   hasConfig: vi.fn(() => true),
   runTransaction: vi.fn(),
+  getUserByEmail: vi.fn(),
   duplicate: { owner: false, nit: false },
 }));
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/server", () => ({ getServerAuthSession: mocks.getServerAuthSession }));
 vi.mock("@/lib/firebase/admin", () => ({
   hasFirebaseAdminConfig: mocks.hasConfig,
   getFirebaseAdminApp: () => ({}),
+  getFirebaseAdminAuth: () => ({ getUserByEmail: mocks.getUserByEmail }),
 }));
 vi.mock("firebase-admin/firestore", () => ({
+  FieldValue: { delete: () => null },
   getFirestore: () => ({
-    collection: () => ({
-      doc: () => ({ id: "company-1", path: "transport_companies/company-1" }),
-      where: (field: string) => ({ limit: () => ({ field }) }),
+    collection: (name: string) => ({
+      doc: (id = "company-1") => ({
+        id,
+        path: `${name}/${id}`,
+        get: async () => ({
+          exists: true,
+          id,
+          data: () => ({ owner_uid: UID, status: "active", legal_name: "Transportes del Golfo SAS" }),
+        }),
+      }),
+      where: (field: string) => ({
+        where: () => ({ limit: () => ({ get: async () => ({ empty: true }) }) }),
+        limit: () => ({ field }),
+      }),
     }),
     runTransaction: mocks.runTransaction,
   }),
 }));
 
 import { POST } from "@/app/api/fleet/companies/register/route";
+import { linkFleetDriverAction } from "@/lib/fleet/fleet-actions";
 import {
   canManageCompany,
   canToggleAvailability,
@@ -237,5 +253,78 @@ describe("acreditación manual de billetera", () => {
     expect(await applyManualTopup(db, input, { uid: "a", roles: ["admin"] })).toMatchObject({
       ok: false,
     });
+  });
+});
+
+describe("linkFleetDriverAction · uid real", () => {
+  const driverDoc = (name: string) => ({
+    storagePath: `mobility-docs/companies/${UID}/${name}`,
+    resourceType: "image" as const,
+    format: "jpg",
+  });
+  const input = {
+    company_id: "company-1",
+    full_name: "Pedro Conductor",
+    document_id: "1020304050",
+    phone: "3001234567",
+    email: "pedro@example.com",
+    documents: { driver_license: driverDoc("license"), selfie: driverDoc("selfie") },
+  };
+
+  function useTransaction(existing: boolean) {
+    const created: { path: string; data: Record<string, unknown> }[] = [];
+    mocks.runTransaction.mockImplementation(async (fn: (t: unknown) => Promise<unknown>) =>
+      fn({
+        get: async () => ({ exists: existing }),
+        create: (ref: { path: string }, data: Record<string, unknown>) =>
+          created.push({ path: ref.path, data }),
+      }),
+    );
+    return created;
+  }
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rechaza si no existe una cuenta con ese correo", async () => {
+    mocks.getServerAuthSession.mockResolvedValue({ user: { uid: UID, roles: ["customer"] } });
+    mocks.getUserByEmail.mockRejectedValue({ code: "auth/user-not-found" });
+
+    const res = await linkFleetDriverAction(input);
+
+    expect(res).toEqual({
+      success: false,
+      error:
+        "El conductor debe crear primero su cuenta en /ingresar con este correo antes de vincularlo a tu flota.",
+    });
+  });
+
+  it("guarda el conductor bajo drivers/{uid real}", async () => {
+    mocks.getServerAuthSession.mockResolvedValue({ user: { uid: UID, roles: ["customer"] } });
+    mocks.getUserByEmail.mockResolvedValue({ uid: "driver-uid-9" });
+    const created = useTransaction(false);
+
+    const res = await linkFleetDriverAction(input);
+
+    expect(res).toMatchObject({ success: true, id: "driver-uid-9" });
+    expect(created[0].path).toBe("drivers/driver-uid-9");
+    expect(created[0].data).toMatchObject({
+      affiliation_type: "company_driver",
+      company_id: "company-1",
+      auth_uid: "driver-uid-9",
+      status: "pending_approval",
+    });
+  });
+
+  it("no sobrescribe un perfil de conductor existente", async () => {
+    mocks.getServerAuthSession.mockResolvedValue({ user: { uid: UID, roles: ["customer"] } });
+    mocks.getUserByEmail.mockResolvedValue({ uid: "driver-uid-9" });
+    const created = useTransaction(true);
+
+    const res = await linkFleetDriverAction(input);
+
+    expect(res.success).toBe(false);
+    expect(created).toHaveLength(0);
   });
 });

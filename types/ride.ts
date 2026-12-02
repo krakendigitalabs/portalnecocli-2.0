@@ -77,6 +77,15 @@ export interface Ride {
   vehicle_plate?: string;
   driver_photo_url?: string;
   driver_rating?: number;
+  /** Snapshot para visibilidad mutua (se sella al aceptar). */
+  driver_total_trips?: number;
+  vehicle_color?: string;
+  vehicle_category?: string;
+  company_id?: string;
+  company_name?: string;
+  /** Quién paga el 10%: la Billetera Maestra de la empresa o el propio conductor. */
+  commission_payer?: "driver" | "company";
+  lease_accepted_by_driver_at?: string;
   /** Contrato digital aceptado por el cliente al solicitar. */
   lease_contract_type?: ContractModel;
   lease_accepted_by_client_at?: string;
@@ -147,10 +156,38 @@ export interface WalletTransaction {
   balance_after: number;
   /** ID de la carrera asociada (si es tipo commission o refund) */
   ride_id?: string;
+  /** Presente cuando la comisión se descuenta de la Billetera Maestra de una empresa. */
+  company_id?: string;
+  gross_amount?: number;
+  commission_rate?: number;
+  commission_amount?: number;
+  net_amount?: number;
   /** Descripción legible del movimiento */
   description: string;
   /** Fecha del movimiento (ISO 8601) */
   created_at: string;
   /** UID del actor que generó el movimiento ("system" o UID del admin) */
   created_by: string;
+}
+
+/** Contrato digital inmutable sellado al completar la carrera (`lease_contracts/{rideId}`). */
+export interface LeaseContract {
+  ride_id: string;
+  contract_type: ContractModel;
+  lessor_type: "company" | "independent";
+  lessor_name: string;
+  lessor_id: string;
+  driver_id: string;
+  company_owner_uid?: string;
+  lessee_uid: string;
+  lessee_name: string;
+  vehicle_category: string;
+  vehicle_plate_or_serial: string;
+  origin: string;
+  destination: string;
+  agreed_fare: number;
+  commission_rate: number;
+  accepted_by_client_at: string;
+  accepted_by_driver_at: string;
+  completed_at: string;
 }

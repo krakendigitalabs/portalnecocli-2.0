@@ -60,6 +60,9 @@ export interface DriverProfile {
   driver_photo_url?: string;
   /** Calificación pública mostrada al cliente. */
   driver_rating?: number;
+  /** Foto pública del vehículo (si la hay) mostrada al cliente. */
+  vehicle_photo_url?: string;
+  vehicle_color?: string;
   /** Estado de aprobación en la plataforma */
   status: DriverStatus;
   /** Disponibilidad operativa en tiempo real */

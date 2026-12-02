@@ -6,14 +6,19 @@ import { isRateLimited, rateLimitPolicies } from "@/lib/security/rate-limit";
 import { type CreateRideRequest, createRideInputSchema } from "@/lib/validations/ride.schema";
 import type { DriverProfile } from "@/types/driver";
 import { getVehicleCategory, toCategoryId } from "@/types/mobility";
+import type { FleetVehicle, TransportCompany } from "@/types/mobility";
 import type { Ride, RideStatus } from "@/types/ride";
 import {
+  buildAcceptanceSnapshot,
   buildCommissionTransaction,
+  buildLeaseContract,
   calculateRidePricing,
+  isCompanyDriver,
   isNightRate,
   resolveBaseFare,
   validateDriverCanAccept,
   validateDriverCanComplete,
+  validateFleetAcceptance,
 } from "./ride-service";
 import { requireSessionUser, toErrorMessage } from "./session";
 
@@ -55,26 +60,38 @@ export async function acceptRideAction(rideId: string, _driverId?: string) {
       const ride = { id: rideDoc.id, ...rideDoc.data() } as Ride;
       const driver = { id: driverDoc.id, ...driverDoc.data() } as DriverProfile;
 
-      // 1. Validar reglas de negocio puras
-      const validationError = validateDriverCanAccept(driver, ride);
+      // 1. Billetera que pagará el 10%: la Maestra de la empresa (flota) o la del conductor.
+      const fleetDriver = isCompanyDriver(driver);
+      let fleet: Parameters<typeof buildAcceptanceSnapshot>[2];
+      if (fleetDriver) {
+        const companyDoc = driver.company_id
+          ? await t.get(db.collection("transport_companies").doc(driver.company_id))
+          : null;
+        const vehicleDoc = driver.assigned_vehicle_id
+          ? await t.get(db.collection("vehicles").doc(driver.assigned_vehicle_id))
+          : null;
+        const company = companyDoc?.exists
+          ? ({ ...companyDoc.data(), id: companyDoc.id } as TransportCompany)
+          : null;
+        const vehicle = vehicleDoc?.exists
+          ? (vehicleDoc.data() as FleetVehicle & { photo_url?: string })
+          : null;
+
+        const fleetError = validateFleetAcceptance(company, vehicle, ride.portal_commission);
+        if (fleetError) throw new Error(fleetError);
+        if (company && vehicle) fleet = { company, vehicle };
+      }
+
+      // 2. Reglas de negocio puras (el saldo de flota ya se validó contra la empresa)
+      const validationError = validateDriverCanAccept(driver, ride, {
+        skipWalletCheck: fleetDriver,
+      });
       if (validationError) throw new Error(validationError);
 
-      // 2. Modificar el estado de la carrera
-      t.update(rideRef, {
-        status: "ACCEPTED",
-        driver_id: driver.id,
-        driver_name: driver.full_name,
-        driver_vehicle: `${driver.vehicle_type} - ${driver.vehicle_plate}`,
-        driver_phone: driver.phone,
-        vehicle_plate: driver.vehicle_plate,
-        ...((driver.driver_photo_url ?? driver.photo_url)
-          ? { driver_photo_url: driver.driver_photo_url ?? driver.photo_url }
-          : {}),
-        ...(driver.average_rating ? { driver_rating: driver.average_rating } : {}),
-        accepted_at: new Date().toISOString(),
-      });
+      // 3. Sellar la carrera con el snapshot de visibilidad mutua
+      t.update(rideRef, buildAcceptanceSnapshot(driver, new Date().toISOString(), fleet));
 
-      // 3. Modificar estado del conductor
+      // 4. Modificar estado del conductor
       t.update(driverRef, {
         availability: "on_ride",
       });
@@ -161,27 +178,57 @@ export async function completeRideAction(rideId: string, _driverId?: string) {
       const validationError = validateDriverCanComplete(driver, ride);
       if (validationError) throw new Error(validationError);
 
-      // 2. Cobro de comisión y validación final de saldo (10% fijo)
+      // 2. Billetera que paga el 10%: la Maestra de la empresa si la carrera es de flota
       const commission = ride.portal_commission; // Ya está calculada al crear la carrera (10%)
-      if (driver.wallet_balance < commission) {
-        throw new Error("No tienes saldo suficiente para pagar la comisión de esta carrera.");
+      const companyRef = ride.company_id
+        ? db.collection("transport_companies").doc(ride.company_id)
+        : null;
+      const companyDoc = companyRef ? await t.get(companyRef) : null;
+      if (companyRef && !companyDoc?.exists) {
+        throw new Error("No se encontró la empresa de esta carrera.");
+      }
+      const company = companyDoc?.exists
+        ? ({ ...companyDoc.data(), id: companyDoc.id } as TransportCompany)
+        : undefined;
+
+      const payerBalance = Number(company ? company.wallet_balance : driver.wallet_balance) || 0;
+      if (payerBalance < commission) {
+        throw new Error(
+          company
+            ? "La Billetera Maestra de la empresa no tiene saldo suficiente para la comisión."
+            : "No tienes saldo suficiente para pagar la comisión de esta carrera.",
+        );
       }
 
-      const balanceAfter = driver.wallet_balance - commission;
+      const balanceAfter = payerBalance - commission;
+      const completedAt = new Date().toISOString();
 
-      // 3. Crear transacción de billetera
-      const tx = buildCommissionTransaction(driver.id, ride, balanceAfter);
-      t.set(walletTxRef, tx);
+      // 3. Transacción de billetera auditable
+      t.set(walletTxRef, buildCommissionTransaction(driver.id, ride, balanceAfter, company?.id));
 
-      // 4. Actualizar carrera a COMPLETED
-      t.update(rideRef, {
-        status: "COMPLETED",
-        completed_at: new Date().toISOString(),
-      });
+      // 4. Contrato digital inmutable de la carrera
+      t.create(
+        db.collection("lease_contracts").doc(rideId),
+        buildLeaseContract(
+          ride,
+          driver,
+          completedAt,
+          company && { id: company.id, legal_name: company.legal_name, owner_uid: company.owner_uid },
+        ),
+      );
 
-      // 5. Descontar saldo y liberar al conductor
+      // 5. Carrera COMPLETED
+      t.update(rideRef, { status: "COMPLETED", completed_at: completedAt });
+
+      // 6. Descontar el 10% de la billetera correspondiente y liberar al conductor
+      if (companyRef) {
+        t.update(companyRef, {
+          wallet_balance: FieldValue.increment(-commission),
+          updated_at: completedAt,
+        });
+      }
       t.update(driverRef, {
-        wallet_balance: FieldValue.increment(-commission),
+        ...(companyRef ? {} : { wallet_balance: FieldValue.increment(-commission) }),
         availability: "online",
         total_rides_completed: FieldValue.increment(1),
       });

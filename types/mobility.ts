@@ -201,6 +201,8 @@ export interface MobilityDocumentRef {
   storagePath: string;
   resourceType: "raw" | "image";
   format: string;
+  /** Solo en fotos de vehículo (`type: "upload"`). */
+  publicUrl?: string;
 }
 
 export interface TransportCompanyDocuments {
@@ -249,6 +251,8 @@ export interface FleetVehicle {
   plate_or_serial: string;
   capacity: number;
   photo: MobilityDocumentRef;
+  /** URL pública (solo la foto del vehículo; los documentos legales siguen privados). */
+  photo_url?: string;
   documents: FleetVehicleDocuments;
   soat_expires_at?: string;
   verification_status: VehicleVerificationStatus;

@@ -96,6 +96,17 @@ service cloud.firestore {
     }
 
     // Default: Deny todo lo demás
+    match /lease_contracts/{contractId} {
+      allow read: if request.auth != null && (
+        resource.data.lessee_uid == request.auth.uid
+        ||
+        resource.data.driver_id == request.auth.uid
+        ||
+        ('company_owner_uid' in resource.data && resource.data.company_owner_uid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

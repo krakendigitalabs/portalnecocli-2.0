@@ -39,7 +39,18 @@ export default async function DriverWalletPage() {
           totalEarnings={driverProfile.wallet_balance || 0}
         />
 
-        <WalletRecharge userId={session.user.uid} />
+        {driverProfile.affiliation_type === "company_driver" ? (
+          <div className="rounded-3xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/70">
+            Eres conductor de flota: la comisión del 10% se descuenta de la Billetera Maestra de{" "}
+            <strong className="text-white">{driverProfile.company_name ?? "tu empresa"}</strong>.
+            Pide a tu empresa que la recargue desde su Panel de Flota.
+          </div>
+        ) : (
+          <WalletRecharge
+            target={{ kind: "driver", id: session.user.uid }}
+            redirectUrl="/driver/billetera"
+          />
+        )}
 
         {/* Historial de Movimientos */}
         <div>

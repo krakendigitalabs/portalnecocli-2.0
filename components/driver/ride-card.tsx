@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { memo, useState, useTransition } from "react";
 import { SwipeButton } from "@/components/ui/swipe-button";
 import { completeRideAction, startRideAction } from "@/lib/rides/ride-actions";
 import { cancelRideAction, updateRideFareAction } from "@/lib/rides/ride-operations";
-import { validateBasePriceBounds } from "@/lib/rides/ride-service";
+import { fleetRequiredBalance, validateBasePriceBounds } from "@/lib/rides/ride-service";
 import type { Ride } from "@/types/ride";
 
 interface RideCardProps {
@@ -14,6 +15,8 @@ interface RideCardProps {
   onAccept: (rideId: string) => void;
   isAccepting: boolean;
   walletBalance: number;
+  /** Si existe, el 10% se descuenta de la Billetera Maestra de esta empresa. */
+  companyName?: string;
 }
 
 export const RideCard = memo(function RideCard({
@@ -21,8 +24,14 @@ export const RideCard = memo(function RideCard({
   onAccept,
   isAccepting,
   walletBalance,
+  companyName,
 }: RideCardProps) {
-  const hasEnoughBalance = walletBalance >= ride.portal_commission;
+  const isFleet = Boolean(companyName ?? ride.company_id);
+  const payerName = companyName ?? ride.company_name ?? "tu empresa";
+  const requiredBalance = isFleet
+    ? fleetRequiredBalance(ride.portal_commission)
+    : ride.portal_commission;
+  const hasEnoughBalance = walletBalance >= requiredBalance;
 
   const [isPending, startTransition] = useTransition();
   const [showCancel, setShowCancel] = useState(false);
@@ -195,27 +204,58 @@ export const RideCard = memo(function RideCard({
         </div>
       )}
 
-      {/* Detalles del cliente */}
-      <div className="flex items-center gap-4 text-sm text-white/60 mb-4">
-        <span className="flex items-center gap-1">👤 {ride.client_name}</span>
-        <span className="flex items-center gap-1">
-          👥 {ride.passenger_count} {ride.passenger_count === 1 ? "pax" : "pax"}
-        </span>
+      {/* Ficha del pasajero */}
+      <div className="mb-4 rounded-2xl bg-white/5 p-3 text-sm text-white/70">
+        <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-white/40">
+          Pasajero
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="flex items-center gap-1 font-semibold text-white">
+            <UserRound aria-hidden="true" className="h-4 w-4" /> {ride.client_name}
+          </span>
+          <span className="flex items-center gap-1">
+            {ride.rental_hours ? (
+              <>
+                <Clock aria-hidden="true" className="h-4 w-4" /> {ride.rental_hours}{" "}
+                {ride.rental_hours === 1 ? "hora" : "horas"} de alquiler
+              </>
+            ) : (
+              <>
+                <Users aria-hidden="true" className="h-4 w-4" /> {ride.passenger_count}{" "}
+                {ride.passenger_count === 1 ? "pasajero" : "pasajeros"}
+              </>
+            )}
+          </span>
+        </div>
+        {ride.notes && <p className="mt-2 text-xs text-white/50">Nota de recogida: {ride.notes}</p>}
       </div>
 
-      {ride.notes && (
-        <p className="text-xs text-white/40 bg-white/5 rounded-xl px-3 py-2 mb-4">
-          💬 {ride.notes}
-        </p>
-      )}
-
-      {/* Comisión informativa */}
-      {ride.status === "OPEN" && (
-        <div className="flex items-center justify-between text-xs text-white/30 mb-4 px-1">
-          <span>Comisión Portal: ${ride.portal_commission.toLocaleString("es-CO")}</span>
-          <span>Neto: ${ride.driver_net.toLocaleString("es-CO")}</span>
+      {/* Desglose financiero transparente */}
+      <div className="mb-4 rounded-2xl border border-white/10 bg-black/20 p-3 text-xs text-white/60">
+        <div className="flex justify-between">
+          <span>Tarifa total</span>
+          <span className="font-semibold text-white">
+            ${ride.final_price.toLocaleString("es-CO")}
+          </span>
         </div>
-      )}
+        <div className="flex justify-between">
+          <span>Comisión Portal Necoclí (10%)</span>
+          <span className="font-semibold text-amber-300">
+            − ${ride.portal_commission.toLocaleString("es-CO")}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-white/10 pt-1 mt-1">
+          <span>Neto</span>
+          <span className="font-bold text-emerald-400">
+            ${ride.driver_net.toLocaleString("es-CO")}
+          </span>
+        </div>
+        <p className="mt-2 text-[11px] text-white/40">
+          {isFleet
+            ? `El 10% se descuenta de la Billetera Maestra de ${payerName}.`
+            : "El 10% se descuenta de Tu Billetera."}
+        </p>
+      </div>
 
       {/* Botón de acción */}
       {ride.status === "OPEN" &&
@@ -232,14 +272,21 @@ export const RideCard = memo(function RideCard({
         ) : (
           <div className="text-center">
             <p className="text-xs text-red-400 mb-2">
-              Saldo insuficiente. Necesitas ${ride.portal_commission.toLocaleString("es-CO")} COP
+              Saldo insuficiente. Necesitas ${requiredBalance.toLocaleString("es-CO")} COP
+              {isFleet ? ` en la Billetera Maestra de ${payerName}.` : "."}
             </p>
-            <Link
-              href="/driver/billetera"
-              className="w-full inline-block py-3 bg-white/10 text-white/80 font-semibold rounded-2xl hover:bg-white/15 transition-colors text-sm"
-            >
-              Recargar Saldo →
-            </Link>
+            {isFleet ? (
+              <p className="rounded-2xl bg-white/10 py-3 px-3 text-sm text-white/80">
+                Contacta al administrador de tu empresa para recargar la Billetera Maestra.
+              </p>
+            ) : (
+              <Link
+                href="/driver/billetera"
+                className="w-full inline-block py-3 bg-white/10 text-white/80 font-semibold rounded-2xl hover:bg-white/15 transition-colors text-sm"
+              >
+                Recargar Saldo →
+              </Link>
+            )}
           </div>
         ))}
 

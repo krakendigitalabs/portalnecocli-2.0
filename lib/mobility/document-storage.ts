@@ -6,12 +6,15 @@ type UploadPrivateMobilityDocumentInput = {
   mimeType: string;
   folder: string;
   publicId: string;
+  /** Solo para fotos de vehículo: se sube con `type: "upload"` y devuelve `publicUrl`. */
+  isPublic?: boolean;
 };
 
 type StoredMobilityDocument = {
   storagePath: string;
   resourceType: "raw" | "image";
   format: string;
+  publicUrl?: string;
 };
 
 function configureCloudinary() {
@@ -29,6 +32,7 @@ export async function uploadPrivateMobilityDocument({
   mimeType,
   folder,
   publicId,
+  isPublic = false,
 }: UploadPrivateMobilityDocumentInput): Promise<StoredMobilityDocument> {
   configureCloudinary();
   const resourceType = mimeType === "application/pdf" ? "raw" : "image";
@@ -37,12 +41,13 @@ export async function uploadPrivateMobilityDocument({
     public_id: string;
     resource_type: "raw" | "image";
     format: string;
+    secure_url: string;
   }>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         folder,
         public_id: publicId,
-        type: "authenticated",
+        type: isPublic ? "upload" : "authenticated",
         resource_type: resourceType,
         overwrite: false,
         invalidate: true,
@@ -56,6 +61,7 @@ export async function uploadPrivateMobilityDocument({
           public_id: uploaded.public_id,
           resource_type: uploaded.resource_type as "raw" | "image",
           format: uploaded.format,
+          secure_url: uploaded.secure_url,
         });
       },
     );
@@ -66,6 +72,7 @@ export async function uploadPrivateMobilityDocument({
     storagePath: result.public_id,
     resourceType: result.resource_type,
     format: result.format,
+    ...(isPublic ? { publicUrl: result.secure_url } : {}),
   };
 }
 
