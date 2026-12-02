@@ -35,7 +35,7 @@ export function middleware(request: NextRequest) {
 
   // Marcar rutas de ticket o dashboard de conductor como standalone (sin AppShell)
   const pathname = request.nextUrl.pathname;
-  if (pathname.startsWith("/tickets") || pathname.startsWith("/driver")) {
+  if (pathname.startsWith("/tickets") || pathname.startsWith("/driver") || pathname === "/tap") {
     requestHeaders.set("x-standalone-route", "true");
   }
 

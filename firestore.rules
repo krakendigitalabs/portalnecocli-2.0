@@ -20,6 +20,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // --- NFC TAGS ---
+    // Lectura/escritura exclusivamente vía Server Actions / Route Handlers (Admin SDK).
+    match /nfc_tags/{code} {
+      allow read, write: if false;
+    }
+
     // --- RIDES ---
     match /rides/{rideId} {
       allow read: if request.auth != null && (
