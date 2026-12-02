@@ -5,7 +5,16 @@ import { getFirebaseAdminFirestore, hasFirebaseAdminConfig } from "@/lib/firebas
 import { reportSystemError } from "@/lib/observability/error-reporter";
 import { generateMaritimeTicketPdf } from "@/lib/pdf/maritime-ticket-pdf";
 
-const PORTAL_EMAIL = process.env.PORTAL_NOTIFICATION_EMAIL || "portalnecocli@gmail.com";
+const PORTAL_EMAIL = resolveEmail(process.env.PORTAL_NOTIFICATION_EMAIL, "portalnecocli@gmail.com");
+
+// Las variables de entorno pegadas en Vercel suelen traer comillas o espacios literales.
+function resolveEmail(raw: string | undefined, fallback: string): string {
+  const cleaned = raw
+    ?.trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+  return cleaned && z.string().email().safeParse(cleaned).success ? cleaned : fallback;
+}
 
 const PassengerSchema = z.object({
   name: z.string().min(2, "Nombre del pasajero requerido (mínimo 2 caracteres)"),
@@ -167,6 +176,8 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
 
       for (const url of webhookUrls) {
         if (!url) continue;
+        // La URL es un secreto: en logs y alertas solo se muestra un sufijo.
+        const urlLabel = `…${url.slice(-8)}`;
         try {
           const res = await fetch(url, {
             method: "POST",
@@ -174,22 +185,37 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
               "Content-Type": "application/json",
             },
             body: JSON.stringify(googleSheetsPayload),
+            signal: AbortSignal.timeout(15000),
           });
 
           const textResponse = await res.text();
           console.log(`[MaritimeBooking] GS Response (${res.status}):`, textResponse);
 
-          if (!res.ok) {
-            console.error(
-              `[MaritimeBooking] Google Sheets webhook error at ${url} : ${res.status}`,
+          // Apps Script responde 200 con HTML cuando el script falla o el acceso no es público.
+          const looksLikeHtml = /^\s*</.test(textResponse);
+          if (!res.ok || looksLikeHtml) {
+            throw new Error(
+              `Webhook Google Sheets ${urlLabel} respondió ${res.status}: ${textResponse.slice(0, 120)}`,
             );
           }
         } catch (err) {
-          console.warn("[MaritimeBooking] Failed to call webhook", url, err);
+          console.error("[MaritimeBooking] Falló el webhook de Google Sheets", urlLabel, err);
+          await reportSystemError({
+            source: "server",
+            error: err instanceof Error ? err : new Error(String(err)),
+            route: "/reservas-maritimas",
+            method: `sheetsWebhook:${ticketId}`,
+          });
         }
       }
     } else {
-      console.warn("[MaritimeBooking] GOOGLE_SHEETS_WEBHOOK_URL not configured — sync skipped.");
+      console.error("[MaritimeBooking] Webhook de Google Sheets no configurado: sync omitido.");
+      await reportSystemError({
+        source: "server",
+        error: new Error(`Sin webhook de Sheets para ${validatedData.operator}; ${ticketId}`),
+        route: "/reservas-maritimas",
+        method: "sheetsWebhook",
+      });
     }
 
     // 5. Send emails
@@ -198,8 +224,8 @@ export async function processMaritimeBooking(formData: MaritimeBookingInput) {
       validatedData.operator === "caribe" ? "El Caribe S.A.S." : "Sol y Playa S.A.S.";
     const operatorEmail =
       validatedData.operator === "caribe"
-        ? process.env.CARIBE_SAS_EMAIL || "operadormaritimocaribesas@gmail.com"
-        : process.env.SOL_PLAYA_EMAIL || "reservastransportessolyplaya@gmail.com";
+        ? resolveEmail(process.env.CARIBE_SAS_EMAIL, "operadormaritimocaribesas@gmail.com")
+        : resolveEmail(process.env.SOL_PLAYA_EMAIL, "reservastransportessolyplaya@gmail.com");
 
     // El correo del cliente es opcional: portal y naviera se notifican siempre.
     if (!process.env.RESEND_API_KEY) {
