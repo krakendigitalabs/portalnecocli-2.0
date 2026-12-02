@@ -5,6 +5,7 @@ import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admi
 import { isRateLimited, rateLimitPolicies } from "@/lib/security/rate-limit";
 import { type CreateRideRequest, createRideInputSchema } from "@/lib/validations/ride.schema";
 import type { DriverProfile } from "@/types/driver";
+import { getVehicleCategory, toCategoryId } from "@/types/mobility";
 import type { Ride, RideStatus } from "@/types/ride";
 import {
   buildCommissionTransaction,
@@ -65,6 +66,11 @@ export async function acceptRideAction(rideId: string, _driverId?: string) {
         driver_name: driver.full_name,
         driver_vehicle: `${driver.vehicle_type} - ${driver.vehicle_plate}`,
         driver_phone: driver.phone,
+        vehicle_plate: driver.vehicle_plate,
+        ...((driver.driver_photo_url ?? driver.photo_url)
+          ? { driver_photo_url: driver.driver_photo_url ?? driver.photo_url }
+          : {}),
+        ...(driver.average_rating ? { driver_rating: driver.average_rating } : {}),
         accepted_at: new Date().toISOString(),
       });
 
@@ -211,21 +217,35 @@ export async function createRideAction(
     if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
     const db = getFirestore(getFirebaseAdminApp());
 
+    const category = getVehicleCategory(data.vehicleType);
+    if (toCategoryId(data.vehicleType) && data.passengerCount > category.suggestedCapacity) {
+      return {
+        success: false,
+        error: `${category.label} admite hasta ${category.suggestedCapacity} pasajeros.`,
+      };
+    }
+
     const fare = resolveBaseFare(data);
+    const isRental = category.group === "micromovilidad";
+    const acceptedAt = new Date().toISOString();
     const ride: Omit<Ride, "id"> = {
       origin: data.origin,
       destination: data.destination,
       route_key: fare.routeKey,
-      ...calculateRidePricing(fare.basePrice, isNightRate()),
+      ...calculateRidePricing(fare.basePrice, !isRental && isNightRate()),
       client_name: data.clientName,
       client_phone: data.clientPhone,
       client_uid: user.uid,
       status: "OPEN" as RideStatus,
       source: data.source,
-      created_at: new Date().toISOString(),
+      created_at: acceptedAt,
       passenger_count: data.passengerCount,
       vehicle_type_requested: data.vehicleType,
       notes: data.notes ?? "",
+      ...(isRental ? { rental_hours: data.rentalHours ?? 1 } : {}),
+      ...(data.leaseAccepted
+        ? { lease_contract_type: category.contractModel, lease_accepted_by_client_at: acceptedAt }
+        : {}),
     };
 
     const docRef = db.collection("rides").doc();

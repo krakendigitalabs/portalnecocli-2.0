@@ -82,6 +82,7 @@ const validInput = {
   clientPhone: "300 123 4567",
   passengerCount: 2,
   source: "web_form" as const,
+  leaseAccepted: true,
 };
 
 beforeEach(() => {
@@ -127,7 +128,51 @@ describe("createRideAction", () => {
       portal_commission: 770,
       driver_net: 6930,
       vehicle_type_requested: "motocarro",
+      lease_contract_type: "arrendamiento_con_conductor",
+      lease_accepted_by_client_at: "2026-06-01T15:00:00.000Z",
     });
+  });
+
+  it("rejects web requests without accepting the digital contract", async () => {
+    signIn("client-1");
+
+    for (const leaseAccepted of [false, undefined]) {
+      const res = await createRideAction({ ...validInput, leaseAccepted });
+      expect(res.success).toBe(false);
+    }
+    expect([...store.keys()].some((k) => k.startsWith("rides/"))).toBe(false);
+  });
+
+  it("prices each category on the server and stores the rental contract type", async () => {
+    signIn("client-1");
+
+    const bike = await createRideAction({
+      ...validInput,
+      vehicleType: "bicicleta",
+      passengerCount: 1,
+      rentalHours: 3,
+    });
+    expect(bike.success).toBe(true);
+    if (!bike.success) return;
+    expect(store.get(`rides/${bike.id}`)).toMatchObject({
+      base_price: 24000,
+      final_price: 24000,
+      portal_commission: 2400,
+      lease_contract_type: "alquiler_vehiculo",
+      rental_hours: 3,
+    });
+
+    const car = await createRideAction({ ...validInput, vehicleType: "carro_particular" });
+    expect(car.success).toBe(true);
+    if (!car.success) return;
+    expect(store.get(`rides/${car.id}`)?.base_price).toBe(27900);
+  });
+
+  it("rejects more passengers than the category capacity", async () => {
+    signIn("client-1");
+
+    const res = await createRideAction({ ...validInput, vehicleType: "moto", passengerCount: 5 });
+    expect(res.success).toBe(false);
   });
 
   it("rejects invalid payloads (vehicle type, passengers, lengths, phone)", async () => {

@@ -1,9 +1,10 @@
 import type { PayoutMethod } from "@/types/escrow";
+import { LEGACY_VEHICLE_TYPES, VEHICLE_CATEGORY_IDS } from "@/types/mobility";
 
 /**
  * Tipos de vehículo soportados en el sistema de despacho.
  */
-export const VEHICLE_TYPES = ["mototaxi", "motocarro", "taxi", "lancha"] as const;
+export const VEHICLE_TYPES = [...VEHICLE_CATEGORY_IDS, ...LEGACY_VEHICLE_TYPES] as const;
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
 
 /**
@@ -50,6 +51,15 @@ export interface DriverProfile {
   vehicle_description?: string;
   /** Cooperativa o empresa a la que pertenece */
   cooperative?: string;
+  /** Tipo de afiliación (retrocompatible: si falta, es independiente). */
+  affiliation_type?: "independent" | "company";
+  company_id?: string;
+  company_name?: string;
+  assigned_vehicle_id?: string;
+  /** Foto pública del conductor mostrada al cliente. */
+  driver_photo_url?: string;
+  /** Calificación pública mostrada al cliente. */
+  driver_rating?: number;
   /** Estado de aprobación en la plataforma */
   status: DriverStatus;
   /** Disponibilidad operativa en tiempo real */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VEHICLE_TYPES } from "@/types/driver";
+import { MAX_RENTAL_HOURS } from "@/types/mobility";
 
 const coordsSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -13,17 +14,29 @@ const phoneSchema = z
   .transform((value) => value.replace(/\D/g, ""))
   .pipe(z.string().min(7, "Teléfono inválido").max(15, "Teléfono inválido"));
 
-export const createRideInputSchema = z.object({
+const createRideBaseSchema = z.object({
   origin: z.string().trim().min(2).max(200),
   destination: z.string().trim().min(2).max(200),
   vehicleType: z.enum(VEHICLE_TYPES),
   clientName: z.string().trim().min(2).max(120),
   clientPhone: phoneSchema,
-  passengerCount: z.number().int().min(1).max(10),
+  passengerCount: z.number().int().min(1).max(40),
   notes: z.string().trim().max(500).optional(),
   source: z.enum(["chatbot", "web_form"]),
+  rentalHours: z.number().int().min(1).max(MAX_RENTAL_HOURS).optional(),
+  leaseAccepted: z.boolean().optional(),
   originCoords: coordsSchema.optional(),
   destinationCoords: coordsSchema.optional(),
+});
+
+export const createRideInputSchema = createRideBaseSchema.superRefine((value, ctx) => {
+  if (value.source === "web_form" && value.leaseAccepted !== true) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["leaseAccepted"],
+      message: "Debes aceptar el contrato digital para continuar.",
+    });
+  }
 });
 
 export type CreateRideInput = z.infer<typeof createRideInputSchema>;

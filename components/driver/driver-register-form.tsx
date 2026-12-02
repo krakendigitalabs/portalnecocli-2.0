@@ -17,9 +17,13 @@ type FormData = {
 };
 
 const VEHICLE_OPTIONS: { value: VehicleType; label: string; icon: string }[] = [
-  { value: "mototaxi", label: "Mototaxi", icon: "🏍️" },
   { value: "motocarro", label: "Motocarro", icon: "🛺" },
-  { value: "taxi", label: "Taxi", icon: "🚕" },
+  { value: "moto", label: "Moto / Mototaxi", icon: "🏍️" },
+  { value: "carro_particular", label: "Carro particular", icon: "🚗" },
+  { value: "carro_turismo", label: "Campero / Van", icon: "🚐" },
+  { value: "bus", label: "Bus / Buseta", icon: "🚌" },
+  { value: "bicicleta", label: "Bicicleta", icon: "🚲" },
+  { value: "patineta_electrica", label: "Patineta eléctrica", icon: "🛴" },
   { value: "lancha", label: "Lancha", icon: "🚤" },
 ];
 

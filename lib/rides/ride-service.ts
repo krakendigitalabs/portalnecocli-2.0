@@ -1,4 +1,5 @@
 import type { DriverProfile, VehicleType } from "@/types/driver";
+import { getVehicleCategory, MAX_RENTAL_HOURS, toCategoryId } from "@/types/mobility";
 import type { Ride, WalletTransaction } from "@/types/ride";
 import { lookupMotocarroTariff } from "./tariff-lookup";
 
@@ -31,44 +32,78 @@ export function calculateDistanceKm(a: Coords, b: Coords): number {
   return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-/** Tarifa base diurna estimada por distancia: base de 3 km + recargo por km extra. */
-export function estimateFareByDistance(distanceKm: number): number {
-  const extraKm = Math.max(0, distanceKm - BASE_DISTANCE_KM);
-  const raw = MIN_RIDE_BASE_PRICE + extraKm * EXTRA_KM_RATE_COP;
-  return clampBasePrice(Math.round(raw / 100) * 100);
+/** Tarifa base diurna estimada por distancia según la categoría (traslados). */
+export function estimateFareByDistance(
+  distanceKm: number,
+  vehicleType: VehicleType = "motocarro",
+): number {
+  const category = getVehicleCategory(vehicleType);
+  const extraKm = Math.max(0, distanceKm - category.baseDistanceKm);
+  const raw = category.baseFare + extraKm * category.perKmRate;
+  return clampBasePrice(Math.round(raw / 100) * 100, vehicleType);
 }
 
-export function clampBasePrice(price: number): number {
-  return Math.min(MAX_RIDE_BASE_PRICE, Math.max(MIN_RIDE_BASE_PRICE, price));
+/** Tarifa de alquiler (micromovilidad): primera hora + horas adicionales. */
+export function estimateRentalFare(vehicleType: VehicleType, hours: number): number {
+  const category = getVehicleCategory(vehicleType);
+  const safeHours = Math.min(MAX_RENTAL_HOURS, Math.max(1, Math.round(hours)));
+  return clampBasePrice(category.baseFare + (safeHours - 1) * category.perHourRate, vehicleType);
+}
+
+export function clampBasePrice(price: number, vehicleType: VehicleType = "motocarro"): number {
+  const min = Math.max(MIN_RIDE_BASE_PRICE, getVehicleCategory(vehicleType).baseFare);
+  return Math.min(MAX_RIDE_BASE_PRICE, Math.max(min, price));
 }
 
 /** Retorna un mensaje de error si la tarifa base está fuera de los límites permitidos. */
-export function validateBasePriceBounds(price: number): string | null {
-  if (!Number.isFinite(price) || price < MIN_RIDE_BASE_PRICE || price > MAX_RIDE_BASE_PRICE) {
-    return `La tarifa debe estar entre $${MIN_RIDE_BASE_PRICE.toLocaleString("es-CO")} y $${MAX_RIDE_BASE_PRICE.toLocaleString("es-CO")} COP.`;
+export function validateBasePriceBounds(
+  price: number,
+  vehicleType: VehicleType = "motocarro",
+): string | null {
+  const min = Math.max(MIN_RIDE_BASE_PRICE, getVehicleCategory(vehicleType).baseFare);
+  if (!Number.isFinite(price) || price < min || price > MAX_RIDE_BASE_PRICE) {
+    return `La tarifa debe estar entre $${min.toLocaleString("es-CO")} y $${MAX_RIDE_BASE_PRICE.toLocaleString("es-CO")} COP.`;
   }
   return null;
 }
 
 /**
- * Tarifa base (diurna) calculada en servidor. Prioridad: distancia por coordenadas
- * (lo que ve el usuario en el mapa) > tarifario por destino > tarifa urbana mínima.
+ * Tarifa base (diurna) calculada en servidor. Micromovilidad: por horas de alquiler.
+ * Traslados: distancia por coordenadas > tarifario por destino (escalado a la categoría) > tarifa mínima.
  */
 export function resolveBaseFare(input: {
   destination: string;
+  vehicleType?: VehicleType;
+  rentalHours?: number;
   originCoords?: Coords;
   destinationCoords?: Coords;
 }): { basePrice: number; routeKey: string } {
+  const vehicleType = input.vehicleType ?? "motocarro";
+  const category = getVehicleCategory(vehicleType);
+
+  if (category.group === "micromovilidad") {
+    return {
+      basePrice: estimateRentalFare(vehicleType, input.rentalHours ?? 1),
+      routeKey: "alquiler_por_hora",
+    };
+  }
+
   if (input.originCoords && input.destinationCoords) {
     const km = calculateDistanceKm(input.originCoords, input.destinationCoords);
-    return { basePrice: estimateFareByDistance(km), routeKey: "distancia_gps" };
+    return { basePrice: estimateFareByDistance(km, vehicleType), routeKey: "distancia_gps" };
   }
 
   const tariff = lookupMotocarroTariff(input.destination);
   if (tariff) {
-    return { basePrice: clampBasePrice(tariff.price), routeKey: tariff.route };
+    // El tarifario oficial es de motocarro; se escala el recargo por distancia a la categoría.
+    const extra = Math.max(0, tariff.price - MIN_RIDE_BASE_PRICE);
+    const scaled = category.baseFare + extra * (category.perKmRate / EXTRA_KM_RATE_COP);
+    return {
+      basePrice: clampBasePrice(Math.round(scaled / 100) * 100, vehicleType),
+      routeKey: tariff.route,
+    };
   }
-  return { basePrice: MIN_RIDE_BASE_PRICE, routeKey: "urbano" };
+  return { basePrice: clampBasePrice(category.baseFare, vehicleType), routeKey: "urbano" };
 }
 
 /** Vehículos que un conductor puede atender (preparado para categorías ampliadas). */
@@ -78,6 +113,15 @@ export function getDriverVehicleTypes(driver: DriverProfile): VehicleType[] {
     : [driver.vehicle_type];
 }
 
+function canonicalVehicle(type: VehicleType): string {
+  return toCategoryId(type) ?? type;
+}
+
+/** Compara tipos considerando alias históricos (mototaxi = moto). */
+export function vehicleTypesMatch(driverTypes: VehicleType[], requested: VehicleType): boolean {
+  const target = canonicalVehicle(requested);
+  return driverTypes.some((type) => canonicalVehicle(type) === target);
+}
 /**
  * Determina si la hora actual en Bogotá es tarifa nocturna (8pm - 5am).
  */
@@ -132,7 +176,7 @@ export function validateDriverCanAccept(driver: DriverProfile, ride: Ride): stri
   if (ride.status !== "OPEN") {
     return "Esta carrera ya fue tomada por otro conductor.";
   }
-  if (!getDriverVehicleTypes(driver).includes(ride.vehicle_type_requested)) {
+  if (!vehicleTypesMatch(getDriverVehicleTypes(driver), ride.vehicle_type_requested)) {
     return `Esta carrera requiere un vehículo tipo ${ride.vehicle_type_requested} y el tuyo no coincide.`;
   }
 
