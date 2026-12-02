@@ -24,7 +24,11 @@ import type { DriverProfile } from "@/types/driver";
 import type { Ride } from "@/types/ride";
 
 const iso = "2026-06-01T15:00:00.000Z";
-const url = "https://example.com/doc.pdf";
+const doc = {
+  storagePath: "mobility-docs/companies/u1/doc-1",
+  resourceType: "raw" as const,
+  format: "pdf",
+};
 
 describe("VEHICLE_CATEGORIES", () => {
   it("declares the 7 operational categories with consistent data", () => {
@@ -117,7 +121,7 @@ describe("mobility schemas", () => {
     phone: "300 123 4567",
     email: "Info@Empresa.com",
     status: "pending_approval",
-    documents: { rut_url: url, chamber_of_commerce_url: url, rep_id_url: url },
+    documents: { rut: doc, chamber_of_commerce: doc, rep_id: doc },
     wallet_balance: 0,
     accepted_terms_at: iso,
     created_at: iso,
@@ -133,7 +137,7 @@ describe("mobility schemas", () => {
     color: "Blanco",
     plate_or_serial: "abc123",
     capacity: 30,
-    photo_url: url,
+    photo: doc,
     documents: {},
     verification_status: "pending",
     is_available: true,
@@ -147,7 +151,10 @@ describe("mobility schemas", () => {
     expect(
       transportCompanySchema.safeParse({
         ...company,
-        documents: { ...company.documents, rut_url: "javascript:alert(1)" },
+        documents: {
+          ...company.documents,
+          rut: { ...doc, storagePath: "mobility-docs/companies/u1/../secret" },
+        },
       }).success,
     ).toBe(false);
   });

@@ -101,17 +101,23 @@ export default function TurismoLocalPage() {
             <Building2 aria-hidden="true" className="mb-5 h-8 w-8 text-teal" />
             <h3 className="mb-3 text-xl font-bold text-ink">Empresa de transporte / flota</h3>
             <p className="mb-8 flex-1 text-sm text-ink/60">
-              Administra varios vehículos y conductores bajo una misma cuenta. El registro de
-              empresas estará disponible muy pronto.
+              Administra varios vehículos y conductores bajo una misma cuenta, con billetera
+              maestra de flota y aprobación documental.
             </p>
-            <a
-              href={alejandroHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-teal py-3 text-center font-bold text-teal transition-colors hover:bg-teal/5"
-            >
-              Avísame cuando esté listo
-            </a>
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/transporte/empresas/registro"
+                className="rounded-full bg-teal py-3 text-center font-bold text-white transition-colors hover:bg-teal/90"
+              >
+                Registrar Empresa
+              </Link>
+              <Link
+                href="/fleet"
+                className="rounded-full border border-teal py-3 text-center font-bold text-teal transition-colors hover:bg-teal/5"
+              >
+                Panel de Flota
+              </Link>
+            </div>
           </article>
 
           <article className="flex flex-col rounded-3xl bg-ink p-8 shadow-sm">

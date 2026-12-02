@@ -11,6 +11,7 @@ export type UploadedMobilityDocument = {
 type DocumentUploadFieldProps = {
   label: string;
   docType: string;
+  scope?: "driver" | "company";
   required?: boolean;
   accept?: string;
   onUploaded: (document: UploadedMobilityDocument) => void;
@@ -19,6 +20,7 @@ type DocumentUploadFieldProps = {
 export function DocumentUploadField({
   label,
   docType,
+  scope = "driver",
   required = true,
   accept = "image/jpeg,image/png,image/webp,application/pdf",
   onUploaded,
@@ -35,7 +37,7 @@ export function DocumentUploadField({
     try {
       const body = new FormData();
       body.append("file", file);
-      body.append("scope", "driver");
+      body.append("scope", scope);
       body.append("docType", docType);
       const response = await fetch("/api/mobility/documents/upload", { method: "POST", body });
       const result = (await response.json()) as UploadedMobilityDocument & { error?: string };

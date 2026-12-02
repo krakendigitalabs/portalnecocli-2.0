@@ -9,6 +9,7 @@ type RateLimitPolicy = {
 };
 
 export const rateLimitPolicies = {
+  companyRegistration: { name: "company-registration", limit: 5, window: "1 h" },
   contact: { name: "contact", limit: 5, window: "10 m" },
   driverRegistration: { name: "driver-registration", limit: 5, window: "1 h" },
   mobilityDocumentUpload: { name: "mobility-document-upload", limit: 20, window: "1 h" },

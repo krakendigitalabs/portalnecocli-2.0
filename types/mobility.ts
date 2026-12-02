@@ -196,11 +196,18 @@ export function getVehicleCategory(vehicleType: string): VehicleCategory {
 
 export type CompanyStatus = "pending_approval" | "active" | "suspended" | "rejected";
 
+/** Referencia a un documento privado almacenado en Cloudinary (nunca una URL pública). */
+export interface MobilityDocumentRef {
+  storagePath: string;
+  resourceType: "raw" | "image";
+  format: string;
+}
+
 export interface TransportCompanyDocuments {
-  rut_url: string;
-  chamber_of_commerce_url: string;
-  rep_id_url: string;
-  policy_url?: string;
+  rut: MobilityDocumentRef;
+  chamber_of_commerce: MobilityDocumentRef;
+  rep_id: MobilityDocumentRef;
+  policy?: MobilityDocumentRef;
 }
 
 /** Colección `transport_companies` */
@@ -216,6 +223,7 @@ export interface TransportCompany {
   documents: TransportCompanyDocuments;
   wallet_balance: number;
   accepted_terms_at: string;
+  rejection_reason?: string;
   created_at: string;
   updated_at: string;
 }
@@ -224,10 +232,9 @@ export type VehicleOwnerType = "company" | "independent";
 export type VehicleVerificationStatus = "pending" | "approved" | "rejected";
 
 export interface FleetVehicleDocuments {
-  property_card_url?: string;
-  soat_url?: string;
-  soat_expires_at?: string;
-  tech_inspection_url?: string;
+  property_card?: MobilityDocumentRef;
+  soat?: MobilityDocumentRef;
+  tech_inspection?: MobilityDocumentRef;
 }
 
 /** Colección `vehicles` */
@@ -241,10 +248,14 @@ export interface FleetVehicle {
   color: string;
   plate_or_serial: string;
   capacity: number;
-  photo_url: string;
+  photo: MobilityDocumentRef;
   documents: FleetVehicleDocuments;
+  soat_expires_at?: string;
   verification_status: VehicleVerificationStatus;
   is_available: boolean;
+  rejection_reason?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type LessorType = "independent" | "company";

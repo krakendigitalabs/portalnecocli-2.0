@@ -5,19 +5,25 @@ import {
   VEHICLE_CATEGORY_IDS,
 } from "@/types/mobility";
 
-const httpsUrl = z
-  .string()
-  .trim()
-  .url()
-  .max(2048)
-  .refine((value) => value.startsWith("https://"), "La URL debe usar https");
-
 const isoDate = z.string().datetime({ offset: true });
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida");
 const phone = z
   .string()
   .trim()
   .transform((value) => value.replace(/\D/g, ""))
   .pipe(z.string().min(7).max(15));
+
+/** Documento privado: solo rutas `mobility-docs/{drivers|companies}/{uid}/{archivo}`. */
+export const mobilityDocumentRefSchema = z.object({
+  storagePath: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^mobility-docs\/(drivers|companies)\/[^/.][^/]*\/[^/]+$/, "Ruta de documento inválida")
+    .refine((value) => !value.includes(".."), "Ruta de documento inválida"),
+  resourceType: z.enum(["raw", "image"]),
+  format: z.string().trim().regex(/^[a-z0-9]{1,20}$/i),
+});
 
 export const vehicleCategorySchema = z.enum(VEHICLE_CATEGORY_IDS);
 export const vehicleTypeSchema = z.enum([...VEHICLE_CATEGORY_IDS, ...LEGACY_VEHICLE_TYPES]);
@@ -35,10 +41,10 @@ export const transportCompanySchema = z.object({
   email: z.string().trim().toLowerCase().email().max(160),
   status: z.enum(["pending_approval", "active", "suspended", "rejected"]),
   documents: z.object({
-    rut_url: httpsUrl,
-    chamber_of_commerce_url: httpsUrl,
-    rep_id_url: httpsUrl,
-    policy_url: httpsUrl.optional(),
+    rut: mobilityDocumentRefSchema,
+    chamber_of_commerce: mobilityDocumentRefSchema,
+    rep_id: mobilityDocumentRefSchema,
+    policy: mobilityDocumentRefSchema.optional(),
   }),
   wallet_balance: z.number().int().min(0),
   accepted_terms_at: isoDate,
@@ -61,13 +67,13 @@ export const fleetVehicleSchema = z
       .toUpperCase()
       .regex(/^[A-Z0-9-]{3,20}$/, "Placa o serial inválido"),
     capacity: z.number().int().min(1).max(60),
-    photo_url: httpsUrl,
+    photo: mobilityDocumentRefSchema,
     documents: z.object({
-      property_card_url: httpsUrl.optional(),
-      soat_url: httpsUrl.optional(),
-      soat_expires_at: isoDate.optional(),
-      tech_inspection_url: httpsUrl.optional(),
+      property_card: mobilityDocumentRefSchema.optional(),
+      soat: mobilityDocumentRefSchema.optional(),
+      tech_inspection: mobilityDocumentRefSchema.optional(),
     }),
+    soat_expires_at: dateOnly.optional(),
     verification_status: z.enum(["pending", "approved", "rejected"]),
     is_available: z.boolean(),
   })
@@ -95,3 +101,72 @@ export const leaseContractSchema = z.object({
   accepted_by_client_at: isoDate,
   accepted_by_driver_at: isoDate.optional(),
 });
+
+const nit = z
+  .string()
+  .trim()
+  .regex(/^\d{6,12}(-?\d)?$/, "NIT inválido")
+  .transform((value) => value.replace(/\D/g, ""));
+
+/** Cuerpo de `POST /api/fleet/companies/register`. */
+export const companyRegistrationSchema = z.object({
+  legal_name: z.string().trim().min(3).max(160),
+  nit,
+  representative_name: z.string().trim().min(3).max(120),
+  phone,
+  email: z.string().trim().toLowerCase().email().max(160),
+  documents: z.object({
+    rut: mobilityDocumentRefSchema,
+    chamber_of_commerce: mobilityDocumentRefSchema,
+    rep_id: mobilityDocumentRefSchema,
+    policy: mobilityDocumentRefSchema.optional(),
+  }),
+  accepted_terms_at: z.literal(true),
+});
+
+/** Alta de una unidad de flota (Server Action). */
+export const fleetVehicleInputSchema = z.object({
+  company_id: z.string().trim().min(1).max(128),
+  category: vehicleCategorySchema,
+  brand_model: z.string().trim().min(2).max(80),
+  color: z.string().trim().min(2).max(40),
+  plate_or_serial: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{3,20}$/, "Placa o serial inválido"),
+  capacity: z.number().int().min(1).max(60),
+  photo: mobilityDocumentRefSchema,
+  documents: z.object({
+    property_card: mobilityDocumentRefSchema.optional(),
+    soat: mobilityDocumentRefSchema.optional(),
+    tech_inspection: mobilityDocumentRefSchema.optional(),
+  }),
+  soat_expires_at: dateOnly.optional(),
+});
+
+/** Vinculación de un conductor a la flota (Server Action). */
+export const fleetDriverInputSchema = z.object({
+  company_id: z.string().trim().min(1).max(128),
+  full_name: z.string().trim().min(3).max(120),
+  document_id: z.string().trim().regex(/^\d{5,15}$/, "Cédula inválida"),
+  phone,
+  email: z.string().trim().toLowerCase().email().max(160),
+  documents: z.object({
+    driver_license: mobilityDocumentRefSchema,
+    selfie: mobilityDocumentRefSchema,
+  }),
+});
+
+/** Acreditación manual de billetera (solo administradores). */
+export const manualTopupSchema = z.object({
+  targetType: z.enum(["driver", "company"]),
+  targetId: z.string().trim().min(1).max(128),
+  amount: z.number().int().min(1000).max(5_000_000),
+  reference: z.string().trim().min(3).max(120),
+});
+
+export type CompanyRegistrationInput = z.infer<typeof companyRegistrationSchema>;
+export type FleetVehicleInput = z.infer<typeof fleetVehicleInputSchema>;
+export type FleetDriverInput = z.infer<typeof fleetDriverInputSchema>;
+export type ManualTopupInput = z.infer<typeof manualTopupSchema>;
