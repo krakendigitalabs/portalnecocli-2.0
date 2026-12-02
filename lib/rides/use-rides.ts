@@ -1,17 +1,83 @@
 "use client";
 
-import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { useEffect, useRef, useState } from "react";
+import {
+  collection,
+  limit,
+  onSnapshot,
+  orderBy,
+  type QueryDocumentSnapshot,
+  query,
+  where,
+} from "firebase/firestore";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import type { Ride } from "@/types/ride";
 
+/** Máximo de carreras abiertas que se escuchan en el tablero del conductor. */
+const OPEN_RIDES_LIMIT = 30;
+
+type AudioWindow = Window & {
+  webkitAudioContext?: typeof AudioContext;
+  globalAudioContext?: AudioContext;
+};
+
+function toRide(doc: QueryDocumentSnapshot): Ride {
+  return { id: doc.id, ...(doc.data() as Omit<Ride, "id">) };
+}
+
+/** Vibración + doble "ping" al llegar nuevas carreras abiertas. */
+function notifyNewRide() {
+  try {
+    if (typeof window === "undefined") return;
+
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 400]);
+    }
+
+    const audioWindow = window as AudioWindow;
+    const AudioContextCtor = window.AudioContext || audioWindow.webkitAudioContext;
+    if (!AudioContextCtor) return;
+
+    const ctx = audioWindow.globalAudioContext || new AudioContextCtor();
+    if (ctx.state === "suspended") ctx.resume();
+
+    const playPing = (startTime: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1046.5, startTime); // C6
+      osc.frequency.exponentialRampToValueAtTime(1318.51, startTime + 0.1); // E6
+
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(1, startTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+
+      osc.start(startTime);
+      osc.stop(startTime + 0.35);
+    };
+
+    playPing(ctx.currentTime);
+    playPing(ctx.currentTime + 0.3);
+  } catch (e) {
+    console.log("Audio/Vibration API blocked or unavailable", e);
+  }
+}
+
 /**
  * Hook para escuchar las carreras disponibles en tiempo real.
- * En producción, esto debería filtrar por conductor o mostrar solo OPEN.
+ * Usa dos consultas acotadas en lugar de escuchar toda la colección:
+ *  1. Pool abierto: status == OPEN, más recientes primero, con límite
+ *     (requiere el índice compuesto rides: status + created_at, ver firestore.indexes.json).
+ *  2. Carreras activas del conductor: driver_id == uid y status ACCEPTED / IN_PROGRESS.
  */
 export function useAvailableRides(driverId: string) {
-  const [rides, setRides] = useState<Ride[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [openRides, setOpenRides] = useState<Ride[]>([]);
+  const [myRides, setMyRides] = useState<Ride[]>([]);
+  const [openLoaded, setOpenLoaded] = useState(false);
+  const [myLoaded, setMyLoaded] = useState(false);
   const prevCountRef = useRef(0);
 
   useEffect(() => {
@@ -19,93 +85,51 @@ export function useAvailableRides(driverId: string) {
     if (!db) return;
     const ridesRef = collection(db, "rides");
 
-    // Escuchamos las carreras OPEN, o las que este conductor ya aceptó
-    const q = query(
-      ridesRef,
-      // Idealmente ordenar por created_at desc, pero requiere índice compuesto si usamos 'in'
-      orderBy("created_at", "desc"),
-    );
-
-    const unsubscribe = onSnapshot(
-      q,
+    // Errores (p. ej. permisos si el conductor no está activo) se silencian para evitar el
+    // overlay rojo de Next.js en desarrollo.
+    const unsubscribeOpen = onSnapshot(
+      query(
+        ridesRef,
+        where("status", "==", "OPEN"),
+        orderBy("created_at", "desc"),
+        limit(OPEN_RIDES_LIMIT),
+      ),
       (snapshot) => {
-        const liveRides: Ride[] = [];
-        let openCount = 0;
-
-        snapshot.forEach((doc) => {
-          const data = doc.data() as Omit<Ride, "id">;
-          const ride = { id: doc.id, ...data };
-
-          // Filtrar en memoria para evitar requerir index compuesto inmediatamente
-          if (
-            ride.status === "OPEN" ||
-            (ride.driver_id === driverId && ride.status !== "COMPLETED")
-          ) {
-            liveRides.push(ride);
-            if (ride.status === "OPEN") openCount++;
-          }
-        });
-
-        setRides(liveRides);
-        setLoading(false);
-
-        // Si hay más carreras OPEN que antes, reproducimos sonido y vibración
-        if (openCount > prevCountRef.current) {
-          try {
-            // 1. Vibración más intensa: corto, pausa, largo
-            if (typeof window !== "undefined" && navigator.vibrate) {
-              navigator.vibrate([200, 100, 400]);
-            }
-
-            // 2. Doble Ping (Estilo Uber)
-            if (typeof window !== "undefined") {
-              const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-              if (AudioContext) {
-                const ctx = (window as any).globalAudioContext || new AudioContext();
-                if (ctx.state === "suspended") ctx.resume();
-
-                const playPing = (startTime: number) => {
-                  const osc = ctx.createOscillator();
-                  const gain = ctx.createGain();
-                  osc.connect(gain);
-                  gain.connect(ctx.destination);
-
-                  osc.type = "sine";
-                  // Frecuencia alta y brillante
-                  osc.frequency.setValueAtTime(1046.5, startTime); // C6
-                  osc.frequency.exponentialRampToValueAtTime(1318.51, startTime + 0.1); // E6
-
-                  // Envolvente de volumen (ataque rápido, decaimiento suave)
-                  gain.gain.setValueAtTime(0, startTime);
-                  gain.gain.linearRampToValueAtTime(1, startTime + 0.05);
-                  gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
-
-                  osc.start(startTime);
-                  osc.stop(startTime + 0.35);
-                };
-
-                // Tocar dos veces con 0.3s de diferencia
-                playPing(ctx.currentTime);
-                playPing(ctx.currentTime + 0.3);
-              }
-            }
-          } catch (e) {
-            console.log("Audio/Vibration API blocked or unavailable", e);
-          }
-        }
-        prevCountRef.current = openCount;
+        setOpenRides(snapshot.docs.map(toRide));
+        setOpenLoaded(true);
       },
-      (_error) => {
-        // Silenciamos el error en consola para evitar el overlay rojo de Next.js en desarrollo.
-        // Firebase devolverá 'Missing or insufficient permissions' si el conductor no está activo.
-        setLoading(false);
-      },
+      () => setOpenLoaded(true),
     );
 
-    return () => unsubscribe();
+    const unsubscribeMine = onSnapshot(
+      query(
+        ridesRef,
+        where("driver_id", "==", driverId),
+        where("status", "in", ["ACCEPTED", "IN_PROGRESS"]),
+      ),
+      (snapshot) => {
+        setMyRides(snapshot.docs.map(toRide));
+        setMyLoaded(true);
+      },
+      () => setMyLoaded(true),
+    );
+
+    return () => {
+      unsubscribeOpen();
+      unsubscribeMine();
+    };
   }, [driverId]);
 
-  return { rides, loading };
+  useEffect(() => {
+    if (openRides.length > prevCountRef.current) {
+      notifyNewRide();
+    }
+    prevCountRef.current = openRides.length;
+  }, [openRides]);
+
+  const rides = useMemo(() => [...myRides, ...openRides], [myRides, openRides]);
+
+  return { rides, loading: !(openLoaded && myLoaded) };
 }
 
 /**

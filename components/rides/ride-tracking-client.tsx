@@ -131,7 +131,7 @@ export function RideTrackingClient({ rideId, userId }: { rideId: string; userId:
 
     setCancelError(null);
     startTransition(async () => {
-      const res = await cancelRideAction(rideId, cancelReason, "customer");
+      const res = await cancelRideAction(rideId, cancelReason);
       if (!res.success) {
         setCancelError(res.error || "No se pudo cancelar la carrera. Intenta de nuevo.");
       } else {

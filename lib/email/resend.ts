@@ -144,10 +144,12 @@ function buildEmailHtml(opts: {
 
 // ─── FUNCIÓN GENÉRICA PARA EMAILS ──────────────────────────────────────────────
 export async function sendEmail(opts: {
-  to: string | string[];
+  /** Opcional cuando se usa cc: se envía a la cuenta operativa para no exponer destinatarios. */
+  to?: string | string[];
   subject: string;
   html: string;
   cc?: string[];
+  bcc?: string[];
 }): Promise<boolean> {
   if (!resend) {
     console.warn("[Resend] Sin API Key — correo omitido.");
@@ -155,7 +157,8 @@ export async function sendEmail(opts: {
   }
 
   try {
-    const to = Array.isArray(opts.to) ? opts.to : [opts.to];
+    const requestedTo = Array.isArray(opts.to) ? opts.to : opts.to ? [opts.to] : [];
+    const to = requestedTo.length > 0 ? requestedTo : [BRAND.ops[0]];
     console.log(`[Resend] ⏳ Intentando enviar correo genérico → to: ${to.join(", ")}`);
 
     const { data, error } = await resend.emails.send({
@@ -163,6 +166,7 @@ export async function sendEmail(opts: {
       replyTo: BRAND.replyTo,
       to,
       cc: opts.cc,
+      bcc: opts.bcc,
       subject: opts.subject,
       html: opts.html,
     });
@@ -174,8 +178,11 @@ export async function sendEmail(opts: {
 
     console.log(`[Resend] ✅ OK → id: ${data?.id}`);
     return true;
-  } catch (err: any) {
-    console.error("[Resend] ❌ Excepción al enviar correo:", err?.message || err);
+  } catch (err: unknown) {
+    console.error(
+      "[Resend] ❌ Excepción al enviar correo:",
+      err instanceof Error ? err.message : err,
+    );
     return false;
   }
 }
@@ -289,8 +296,11 @@ export async function sendPreReservationEmail(opts: {
       `[Resend] ✅ OK → id: ${data?.id} | to: ${customerEmail} | cc: ${ccList.join(", ")}`,
     );
     return true;
-  } catch (err: any) {
-    console.error("[Resend] ❌ Excepción al enviar correo:", err?.message || err);
+  } catch (err: unknown) {
+    console.error(
+      "[Resend] ❌ Excepción al enviar correo:",
+      err instanceof Error ? err.message : err,
+    );
     return false;
   }
 }

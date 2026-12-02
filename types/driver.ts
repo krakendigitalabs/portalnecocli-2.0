@@ -3,7 +3,8 @@ import type { PayoutMethod } from "@/types/escrow";
 /**
  * Tipos de vehículo soportados en el sistema de despacho.
  */
-export type VehicleType = "mototaxi" | "motocarro" | "taxi" | "lancha";
+export const VEHICLE_TYPES = ["mototaxi", "motocarro", "taxi", "lancha"] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
 
 /**
  * Estado del conductor en la plataforma.
@@ -11,8 +12,9 @@ export type VehicleType = "mototaxi" | "motocarro" | "taxi" | "lancha";
  * - active: Aprobado y habilitado para operar.
  * - suspended: Suspendido temporalmente por el admin.
  * - inactive: Desactivado voluntariamente o por inactividad prolongada.
+ * - rejected: Solicitud denegada por el admin.
  */
-export type DriverStatus = "pending_approval" | "active" | "suspended" | "inactive";
+export type DriverStatus = "pending_approval" | "active" | "suspended" | "inactive" | "rejected";
 
 /**
  * Disponibilidad operativa del conductor en tiempo real.
@@ -40,6 +42,8 @@ export interface DriverProfile {
   photo_url?: string;
   /** Tipo de vehículo que opera */
   vehicle_type: VehicleType;
+  /** Tipos de vehículo adicionales que puede atender (categoría ampliada). Si falta, solo ehicle_type. */
+  vehicle_types?: VehicleType[];
   /** Placa oficial o identificación interna del vehículo */
   vehicle_plate: string;
   /** Descripción informal del vehículo (ej. "La Fiera 04") */

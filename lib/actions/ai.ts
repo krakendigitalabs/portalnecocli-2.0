@@ -2,6 +2,8 @@
 
 import { FunctionDeclaration, GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getCachedMarketplaceBusinesses } from "@/app/actions/marketplace";
+import { getServerAuthSession } from "@/lib/auth/server";
+import { VEHICLE_TYPES, type VehicleType } from "@/types/driver";
 import { submitConciergeRequest } from "./concierge";
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -172,16 +174,22 @@ export type ChatMessage = {
   content: string;
 };
 
+function parseVehicleType(value: unknown): VehicleType {
+  return VEHICLE_TYPES.find((type) => type === value) ?? "motocarro";
+}
+
 export async function chatWithAlejandro(
   history: ChatMessage[],
   newMessage: string,
-  userId?: string,
+  _userId?: string,
 ) {
   if (!genAI) {
     return "Lo siento, la inteligencia de Alejandro está temporalmente desconectada. (Falta API Key)";
   }
 
   try {
+    // La identidad sale de la sesión del servidor; el userId del cliente se ignora.
+    const authenticatedUid = (await getServerAuthSession())?.user.uid;
     const businesses = await getCachedMarketplaceBusinesses();
     const catalogString =
       businesses.length > 0
@@ -264,7 +272,7 @@ ${catalogString}
       } else if (call.name === "solicitar_carrera") {
         const args = call.args as any;
 
-        if (!userId) {
+        if (!authenticatedUid) {
           result = await chat.sendMessage(
             `[Sistema interno]: El usuario solicitó una carrera pero NO ESTÁ AUTENTICADO. Dile cordialmente que por motivos de seguridad y para poder rastrear en tiempo real al conductor, debe Iniciar Sesión primero.`,
           );
@@ -275,13 +283,12 @@ ${catalogString}
 
         const rideRes = await createRideAction({
           origin: "Centro de Necoclí (O lugar acordado)",
-          destination: args.destination || "",
-          vehicleType: args.vehicleType || "motocarro",
-          clientName: args.clientName || "Cliente",
-          clientPhone: args.clientPhone || "",
-          clientUid: userId,
-          passengerCount: args.passengerCount || 1,
-          notes: args.notes || "",
+          destination: String(args.destination ?? ""),
+          vehicleType: parseVehicleType(args.vehicleType),
+          clientName: String(args.clientName || "Cliente"),
+          clientPhone: String(args.clientPhone ?? ""),
+          passengerCount: Number(args.passengerCount) || 1,
+          notes: String(args.notes ?? ""),
           source: "chatbot",
         });
 
@@ -298,10 +305,10 @@ ${catalogString}
     }
 
     return result.response.text();
-  } catch (error: any) {
-    console.error("Error in AI chat:", error.message || error);
+  } catch (error: unknown) {
+    console.error("Error in AI chat:", error instanceof Error ? error.message : error);
 
-    const isOverloaded = error.message?.includes("503");
+    const isOverloaded = error instanceof Error && error.message.includes("503");
 
     // Mensaje de contingencia comercial humano (Fallback) limpio, sin errores crudos.
     if (isOverloaded) {

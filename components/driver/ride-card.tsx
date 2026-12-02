@@ -6,6 +6,7 @@ import { memo, useState, useTransition } from "react";
 import { SwipeButton } from "@/components/ui/swipe-button";
 import { completeRideAction, startRideAction } from "@/lib/rides/ride-actions";
 import { cancelRideAction, updateRideFareAction } from "@/lib/rides/ride-operations";
+import { validateBasePriceBounds } from "@/lib/rides/ride-service";
 import type { Ride } from "@/types/ride";
 
 interface RideCardProps {
@@ -47,14 +48,14 @@ export const RideCard = memo(function RideCard({
   const handleCancel = () => {
     if (!cancelReason) return alert("Selecciona un motivo válido.");
     startTransition(async () => {
-      const res = await cancelRideAction(ride.id, cancelReason, "driver");
+      const res = await cancelRideAction(ride.id, cancelReason);
       if (!res.success) alert(res.error);
     });
   };
 
   const handleUpdateFare = () => {
     const val = parseInt(newFare, 10);
-    if (Number.isNaN(val) || val < 1000) return alert("Monto inválido");
+    const boundsError = validateBasePriceBounds(val);
     startTransition(async () => {
       const res = await updateRideFareAction(ride.id, val);
       if (res.success) {

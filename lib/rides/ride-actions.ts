@@ -1,23 +1,28 @@
 "use server";
 
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { getServerAuthSession } from "@/lib/auth/server";
 import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+import { isRateLimited, rateLimitPolicies } from "@/lib/security/rate-limit";
+import { type CreateRideRequest, createRideInputSchema } from "@/lib/validations/ride.schema";
 import type { DriverProfile } from "@/types/driver";
-import type { Ride } from "@/types/ride";
+import type { Ride, RideStatus } from "@/types/ride";
 import {
   buildCommissionTransaction,
+  calculateRidePricing,
+  isNightRate,
+  resolveBaseFare,
   validateDriverCanAccept,
   validateDriverCanComplete,
 } from "./ride-service";
+import { requireSessionUser, toErrorMessage } from "./session";
 
 /** Devuelve el uid del conductor autenticado en el servidor; nunca confía en IDs del cliente. */
 async function requireDriverUid(): Promise<string> {
-  const session = await getServerAuthSession();
-  if (!session?.user.roles.includes("driver")) {
+  const user = await requireSessionUser();
+  if (!user.roles.includes("driver")) {
     throw new Error("No autorizado");
   }
-  return session.user.uid;
+  return user.uid;
 }
 
 /**
@@ -30,8 +35,8 @@ export async function acceptRideAction(rideId: string, _driverId?: string) {
   let driverId: string;
   try {
     driverId = await requireDriverUid();
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: toErrorMessage(error) };
   }
   const db = getFirestore(getFirebaseAdminApp());
 
@@ -70,9 +75,9 @@ export async function acceptRideAction(rideId: string, _driverId?: string) {
     });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`[NECO-DISPATCH] Error al aceptar carrera ${rideId}:`, error);
-    return { success: false, error: error.message };
+    return { success: false, error: toErrorMessage(error) };
   }
 }
 
@@ -86,8 +91,8 @@ export async function startRideAction(rideId: string, _driverId?: string) {
   let driverId: string;
   try {
     driverId = await requireDriverUid();
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: toErrorMessage(error) };
   }
   const db = getFirestore(getFirebaseAdminApp());
 
@@ -110,9 +115,9 @@ export async function startRideAction(rideId: string, _driverId?: string) {
     });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`[NECO-DISPATCH] Error al iniciar carrera ${rideId}:`, error);
-    return { success: false, error: error.message };
+    return { success: false, error: toErrorMessage(error) };
   }
 }
 
@@ -126,8 +131,8 @@ export async function completeRideAction(rideId: string, _driverId?: string) {
   let driverId: string;
   try {
     driverId = await requireDriverUid();
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: toErrorMessage(error) };
   }
   const db = getFirestore(getFirebaseAdminApp());
 
@@ -177,66 +182,57 @@ export async function completeRideAction(rideId: string, _driverId?: string) {
     });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`[NECO-DISPATCH] Error al completar carrera ${rideId}:`, error);
-    return { success: false, error: error.message };
+    return { success: false, error: toErrorMessage(error) };
   }
 }
 
-import type { RideSource, RideStatus } from "@/types/ride";
 /**
- * Server Action: El AI (o un admin) crea una nueva carrera.
+ * Server Action: el usuario autenticado solicita una carrera.
+ * El UID sale de la sesión y la tarifa se calcula siempre en el servidor.
  */
-import { calculateRidePricing, isNightRate } from "./ride-service";
-import { lookupMotocarroTariff } from "./tariff-lookup";
-
-export async function createRideAction(data: {
-  origin: string;
-  destination: string;
-  vehicleType: string;
-  clientName: string;
-  clientPhone: string;
-  clientUid?: string;
-  passengerCount: number;
-  notes?: string;
-  source: string;
-  estimatedFare?: number;
-}) {
-  if (!hasFirebaseAdminConfig()) throw new Error("Firebase Admin no configurado");
-  const db = getFirestore(getFirebaseAdminApp());
-
-  // 1. Tarifa base desde el servidor (se ignora estimatedFare del cliente)
-  const tariff = lookupMotocarroTariff(data.destination);
-  const basePrice = tariff ? tariff.price : 6600;
-  const routeKey = tariff ? tariff.route : "urbano";
-
-  // 2. Calcular pricing con regla diurna/nocturna
-  const nightRate = isNightRate();
-  const pricing = calculateRidePricing(basePrice, nightRate);
-
-  // 3. Ensamblar objeto
-  const ride: Omit<Ride, "id"> = {
-    origin: data.origin,
-    destination: data.destination,
-    route_key: routeKey,
-    ...pricing,
-    client_name: data.clientName,
-    client_phone: data.clientPhone,
-    client_uid: data.clientUid || undefined,
-    status: "OPEN" as RideStatus,
-    source: data.source as RideSource,
-    created_at: new Date().toISOString(),
-    passenger_count: data.passengerCount,
-    vehicle_type_requested: data.vehicleType as any,
-    notes: data.notes || "",
-  };
-
+export async function createRideAction(
+  input: CreateRideRequest,
+): Promise<{ success: true; id: string } | { success: false; error: string }> {
   try {
+    const user = await requireSessionUser();
+
+    const parsed = createRideInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: "Revisa los datos de la solicitud e inténtalo de nuevo." };
+    }
+    const data = parsed.data;
+
+    if (await isRateLimited(user.uid, rateLimitPolicies.rideCreation)) {
+      return { success: false, error: "Has solicitado demasiadas carreras. Espera unos minutos." };
+    }
+
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const db = getFirestore(getFirebaseAdminApp());
+
+    const fare = resolveBaseFare(data);
+    const ride: Omit<Ride, "id"> = {
+      origin: data.origin,
+      destination: data.destination,
+      route_key: fare.routeKey,
+      ...calculateRidePricing(fare.basePrice, isNightRate()),
+      client_name: data.clientName,
+      client_phone: data.clientPhone,
+      client_uid: user.uid,
+      status: "OPEN" as RideStatus,
+      source: data.source,
+      created_at: new Date().toISOString(),
+      passenger_count: data.passengerCount,
+      vehicle_type_requested: data.vehicleType,
+      notes: data.notes ?? "",
+    };
+
     const docRef = db.collection("rides").doc();
     await docRef.set(ride);
-    return { success: true, id: docRef.id, ride: { id: docRef.id, ...ride } as Ride };
-  } catch (error: any) {
-    console.error(`[NECO-DISPATCH] Error al crear carrera:`, error);
-    return { success: false, error: error.message };
+    return { success: true, id: docRef.id };
+  } catch (error: unknown) {
+    console.error("[NECO-DISPATCH] Error al crear carrera:", error);
+    return { success: false, error: toErrorMessage(error) };
   }
 }

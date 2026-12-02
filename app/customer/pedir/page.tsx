@@ -19,7 +19,6 @@ export default async function PedirVehiculoPage() {
         </div>
 
         <RideMapWrapper
-          userId={session.user.uid}
           userName={session.user.displayName || "Turista"}
           userPhone={"No registrado"}
         />

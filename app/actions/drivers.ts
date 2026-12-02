@@ -2,22 +2,40 @@
 
 import { getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getServerAuthSession } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/email/resend";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
+import { escapeHtml } from "@/lib/security/html";
+import type { DriverStatus } from "@/types/driver";
+
+/** Resend admite hasta 50 destinatarios por envío (to + cc + bcc). */
+const BCC_CHUNK_SIZE = 45;
+
+const bulkEmailSchema = z.object({
+  emails: z.array(z.string().trim().email().max(254)).min(1).max(500),
+  subject: z.string().trim().min(1).max(150),
+  message: z.string().trim().min(1).max(5000),
+});
+
+async function isAdminSession(): Promise<boolean> {
+  const session = await getServerAuthSession();
+  return Boolean(
+    session && (session.user.roles.includes("super_admin") || session.user.roles.includes("admin")),
+  );
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 export async function updateDriverStatusAction(
   driverId: string,
-  newStatus: "active" | "rejected",
+  newStatus: Extract<DriverStatus, "active" | "rejected">,
   reason?: string,
 ) {
   try {
-    const session = await getServerAuthSession();
-    // Validar permisos de SuperAdmin
-    if (
-      !session ||
-      (!session.user.roles.includes("super_admin") && !session.user.roles.includes("admin"))
-    ) {
+    if (!(await isAdminSession())) {
       return { success: false, error: "No autorizado" };
     }
 
@@ -29,7 +47,7 @@ export async function updateDriverStatusAction(
       return { success: false, error: "Conductor no encontrado" };
     }
 
-    const driverData = driverDoc.data()!;
+    const driverData = driverDoc.data() ?? {};
 
     // 1. Actualizar estado en Firestore
     await driverRef.update({
@@ -44,15 +62,19 @@ export async function updateDriverStatusAction(
         ? "✅ ¡Bienvenido! Tu cuenta de Conductor ha sido activada"
         : "❌ Actualización sobre tu solicitud de Conductor";
 
+      const safeReason = escapeHtml(
+        (reason ?? "").trim().slice(0, 300) ||
+          "No cumples con los requisitos actuales de la plataforma.",
+      );
       const statusMessage = isAccepted
         ? `<p style="font-size: 16px; color: #059669; font-weight: bold;">¡Felicidades! Tu cuenta ha sido APROBADA y está activa.</p>
            <p>Ya puedes ingresar a tu tablero y empezar a recibir carreras inmediatamente.</p>`
         : `<p style="font-size: 16px; color: #DC2626; font-weight: bold;">Tu solicitud ha sido DENEGADA.</p>
-           <p>Motivo: ${reason || "No cumples con los requisitos actuales de la plataforma."}</p>`;
+           <p>Motivo: ${safeReason}</p>`;
 
       const html = `
         <div style="font-family: Arial, sans-serif; max-w: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
-          <h2 style="color: #0f2e21;">Hola ${driverData.full_name},</h2>
+          <h2 style="color: #0f2e21;">Hola ${escapeHtml(String(driverData.full_name ?? ""))},</h2>
           <p>Te escribimos desde el equipo de <strong>Neco-Dispatch / Portal Necoclí</strong>.</p>
           <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0;">
             ${statusMessage}
@@ -73,7 +95,7 @@ export async function updateDriverStatusAction(
       `;
 
       await sendEmail({
-        to: driverData.email,
+        to: String(driverData.email),
         subject,
         html,
       });
@@ -81,36 +103,43 @@ export async function updateDriverStatusAction(
 
     revalidatePath("/admin");
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[NECO-DISPATCH] Error actualizando conductor:", error);
-    return { success: false, error: error.message || "Error interno al actualizar estado" };
+    return { success: false, error: errorMessage(error, "Error interno al actualizar estado") };
   }
 }
 
+/**
+ * Envía un aviso a varios conductores. El mensaje se trata como texto plano (se escapa el HTML)
+ * y los destinatarios van en copia oculta para no exponer correos entre conductores.
+ */
 export async function sendCustomEmailAction(
   driverEmails: string[],
   subject: string,
   messageHtml: string,
 ) {
   try {
-    const session = await getServerAuthSession();
-    // Validar permisos de SuperAdmin
-    if (
-      !session ||
-      (!session.user.roles.includes("super_admin") && !session.user.roles.includes("admin"))
-    ) {
+    if (!(await isAdminSession())) {
       return { success: false, error: "No autorizado" };
     }
 
-    if (!driverEmails || driverEmails.length === 0) {
-      return { success: false, error: "No se seleccionaron destinatarios" };
+    const parsed = bulkEmailSchema.safeParse({
+      emails: driverEmails,
+      subject,
+      message: messageHtml,
+    });
+    if (!parsed.success) {
+      return { success: false, error: "Revisa destinatarios, asunto y mensaje." };
     }
+
+    const recipients = Array.from(new Set(parsed.data.emails.map((e) => e.toLowerCase())));
+    const safeMessage = escapeHtml(parsed.data.message).replace(/\r?\n/g, "<br />");
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-w: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
         <h2 style="color: #0f2e21;">Aviso Importante - Portal Necoclí</h2>
         <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0; color: #111827; line-height: 1.6;">
-          ${messageHtml}
+          ${safeMessage}
         </div>
         <p style="margin-top: 30px; font-size: 12px; color: #6b7280;">
           Este es un mensaje administrativo enviado a la flota de Neco-Dispatch.
@@ -118,24 +147,20 @@ export async function sendCustomEmailAction(
       </div>
     `;
 
-    // Enviar a todos como copia oculta (Bcc) es mejor práctica, pero nuestro sendEmail actual no tiene Bcc expuesto.
-    // Para simplificar y enviar de forma masiva segura, enviaremos uno por uno o pasamos el array a "bcc".
-    // Como sendEmail de resend acepta array en 'to', le pasaremos el array. Resend maneja arrays de hasta 50 destinatarios.
+    for (let i = 0; i < recipients.length; i += BCC_CHUNK_SIZE) {
+      const sent = await sendEmail({
+        subject: parsed.data.subject,
+        html,
+        bcc: recipients.slice(i, i + BCC_CHUNK_SIZE),
+      });
+      if (!sent) {
+        return { success: false, error: "No se pudo enviar el correo. Inténtalo de nuevo." };
+      }
+    }
 
-    // Filtramos correos válidos por seguridad
-    const validEmails = driverEmails.filter((e) => e?.includes("@"));
-
-    if (validEmails.length === 0) return { success: false, error: "Ningún correo es válido" };
-
-    await sendEmail({
-      to: validEmails,
-      subject: subject,
-      html: html,
-    });
-
-    return { success: true, count: validEmails.length };
-  } catch (error: any) {
+    return { success: true, count: recipients.length };
+  } catch (error: unknown) {
     console.error("[NECO-DISPATCH] Error enviando correo masivo:", error);
-    return { success: false, error: error.message || "Error interno al enviar correo" };
+    return { success: false, error: errorMessage(error, "Error interno al enviar correo") };
   }
 }

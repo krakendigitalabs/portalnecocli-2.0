@@ -16,9 +16,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { createRideAction } from "@/lib/rides/ride-actions";
+import { calculateDistanceKm, estimateFareByDistance } from "@/lib/rides/ride-service";
 
 export interface RideMapProps {
-  userId: string;
   userName: string;
   userPhone: string;
 }
@@ -29,9 +29,6 @@ interface Coords {
 }
 
 const NECOCLI_CENTER: Coords = { lat: 8.4239, lng: -76.7828 };
-const BASE_FARE_COP = 6600;
-const BASE_DISTANCE_KM = 3;
-const EXTRA_KM_RATE_COP = 1500;
 
 function createPinIcon(bgColor: string, emoji: string) {
   return L.divIcon({
@@ -60,26 +57,6 @@ function createPinIcon(bgColor: string, emoji: string) {
 
 const originIcon = createPinIcon("#16a34a", "📍");
 const destinationIcon = createPinIcon("#dc2626", "🏁");
-
-function calculateDistanceKm(a: Coords, b: Coords): number {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * (Math.PI / 180);
-  const dLon = (b.lng - a.lng) * (Math.PI / 180);
-  const x =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(a.lat * (Math.PI / 180)) *
-      Math.cos(b.lat * (Math.PI / 180)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-  return R * c;
-}
-
-function estimateFare(distanceKm: number): number {
-  const extraKm = Math.max(0, distanceKm - BASE_DISTANCE_KM);
-  const raw = BASE_FARE_COP + extraKm * EXTRA_KM_RATE_COP;
-  return Math.max(BASE_FARE_COP, Math.round(raw / 100) * 100);
-}
 
 async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   const controller = new AbortController();
@@ -144,7 +121,7 @@ function RecenterButton({ target }: { target: Coords }) {
   );
 }
 
-export default function RideMapClient({ userId, userName, userPhone }: RideMapProps) {
+export default function RideMapClient({ userName, userPhone }: RideMapProps) {
   const router = useRouter();
   const [origin, setOrigin] = useState<Coords | null>(null);
   const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
@@ -219,7 +196,7 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
   }
 
   const distance = destination ? calculateDistanceKm(origin, destination) : 0;
-  const estimatedFare = destination ? estimateFare(distance) : 0;
+  const estimatedFare = destination ? estimateFareByDistance(distance) : 0;
   const cleanPhone = phoneInput.replace(/\D/g, "");
 
   async function handleRequestRide() {
@@ -238,7 +215,6 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
       const destAddress = await getAddressFromCoords(destination.lat, destination.lng);
 
       const res = await createRideAction({
-        clientUid: userId,
         clientName: userName,
         clientPhone: cleanPhone,
         origin: originAddress,
@@ -246,11 +222,12 @@ export default function RideMapClient({ userId, userName, userPhone }: RideMapPr
         vehicleType: "motocarro",
         passengerCount: 1,
         source: "web_form",
-        estimatedFare,
+        originCoords: origin,
+        destinationCoords: destination,
         notes: notes.trim(),
       });
 
-      if (res.success && res.id) {
+      if (res.success) {
         router.push(`/customer/viajes/${res.id}`);
       } else {
         setError(res.error || "Error al solicitar la carrera.");

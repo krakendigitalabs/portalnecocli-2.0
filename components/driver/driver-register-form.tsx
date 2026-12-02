@@ -13,6 +13,7 @@ type FormData = {
   vehicle_description: string;
   cooperative: string;
   nequi_number: string;
+  document_id: string;
 };
 
 const VEHICLE_OPTIONS: { value: VehicleType; label: string; icon: string }[] = [
@@ -33,6 +34,7 @@ export function DriverRegisterForm() {
     vehicle_description: "",
     cooperative: "",
     nequi_number: "",
+    document_id: "",
   });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -60,8 +62,8 @@ export function DriverRegisterForm() {
       }
 
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error al registrarse");
     } finally {
       setSubmitting(false);
     }
@@ -243,6 +245,25 @@ export function DriverRegisterForm() {
           value={form.nequi_number}
           onChange={handleChange}
           placeholder="Número Nequi o cuenta"
+          className="w-full px-4 py-3 bg-white border border-ink/15 rounded-xl text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal transition-colors"
+        />
+      </div>
+
+      {/* Cédula */}
+      <div>
+        <label htmlFor="document_id" className="block text-sm font-semibold text-ink mb-1.5">
+          Cédula del titular de la cuenta
+        </label>
+        <input
+          id="document_id"
+          name="document_id"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]{5,15}"
+          required
+          value={form.document_id}
+          onChange={handleChange}
+          placeholder="Solo números, sin puntos"
           className="w-full px-4 py-3 bg-white border border-ink/15 rounded-xl text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal transition-colors"
         />
       </div>
