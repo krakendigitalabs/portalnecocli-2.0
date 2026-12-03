@@ -87,6 +87,7 @@ describe("POST /api/drivers/register", () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
+    delete process.env.RESEND_API_KEY;
     store.clear();
     mocks.hasConfig.mockReturnValue(true);
   });
@@ -109,6 +110,7 @@ describe("POST /api/drivers/register", () => {
   });
 
   it("stores the document id in the payout method and escapes the name in the email", async () => {
+    process.env.RESEND_API_KEY = "test-api-key";
     mocks.getServerAuthSession.mockResolvedValue({ user: { uid: "driver-1" } });
     useInMemoryTransaction();
     vi.spyOn(console, "log").mockImplementation(() => {});

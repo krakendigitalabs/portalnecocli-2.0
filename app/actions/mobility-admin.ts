@@ -1,10 +1,11 @@
 "use server";
 
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/email/resend";
 import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+import { sendAccountDecisionEmail } from "@/lib/notifications/account-emails";
 import { isAdminRoles } from "@/lib/fleet/fleet-service";
 import { applyManualTopup } from "@/lib/fleet/wallet-topup";
 import { escapeHtml } from "@/lib/security/html";
@@ -43,7 +44,8 @@ export async function reviewCompanyAction(
   reason?: string,
 ): Promise<AdminResult> {
   try {
-    if (!(await requireAdmin())) return { success: false, error: "No autorizado" };
+    const admin = await requireAdmin();
+    if (!admin) return { success: false, error: "No autorizado" };
     if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
 
     const ref = getFirestore(getFirebaseAdminApp()).collection("transport_companies").doc(companyId);
@@ -57,20 +59,28 @@ export async function reviewCompanyAction(
       status: approved ? "active" : "rejected",
       rejection_reason: approved ? "" : safeReason,
       updated_at: new Date().toISOString(),
+      ...(approved
+        ? {
+            approved_by: admin.uid,
+            approved_at: new Date().toISOString(),
+          }
+        : {}),
     });
 
+    if (approved && company.owner_uid) {
+      await getFirestore(getFirebaseAdminApp())
+        .collection("users")
+        .doc(String(company.owner_uid))
+        .set({ roles: FieldValue.arrayUnion("fleet_owner") }, { merge: true });
+    }
+
     if (company.email) {
-      await sendEmail({
-        to: String(company.email),
-        subject: approved
-          ? "✅ Tu empresa fue aprobada en Portal Necoclí"
-          : "❌ Actualización sobre el registro de tu empresa",
-        html: notificationHtml(
-          String(company.representative_name ?? ""),
-          approved,
-          String(company.legal_name ?? "tu empresa"),
-          safeReason,
-        ),
+      await sendAccountDecisionEmail({
+        email: String(company.email),
+        name: String(company.representative_name ?? ""),
+        type: "Empresa",
+        approved,
+        reason: safeReason,
       });
     }
 

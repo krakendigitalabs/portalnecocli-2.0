@@ -26,6 +26,10 @@ class Increment {
   constructor(readonly n: number) {}
 }
 
+class ArrayUnion {
+  constructor(readonly values: unknown[]) {}
+}
+
 function snapshot(path: string) {
   return { exists: store.has(path), id: path.split("/")[1], data: () => store.get(path) };
 }
@@ -33,7 +37,13 @@ function snapshot(path: string) {
 function applyUpdate(path: string, data: Doc) {
   const current = { ...store.get(path) };
   for (const [key, value] of Object.entries(data)) {
-    current[key] = value instanceof Increment ? Number(current[key] ?? 0) + value.n : value;
+    if (value instanceof Increment) {
+      current[key] = Number(current[key] ?? 0) + value.n;
+    } else if (value instanceof ArrayUnion) {
+      current[key] = Array.from(new Set([...(Array.isArray(current[key]) ? current[key] : []), ...value.values]));
+    } else {
+      current[key] = value;
+    }
   }
   store.set(path, current);
 }
@@ -43,13 +53,17 @@ function docRef(path: string) {
     path,
     id: path.split("/")[1],
     get: async () => snapshot(path),
-    set: async (data: Doc) => void store.set(path, data),
+    set: async (data: Doc, options?: { merge?: boolean }) =>
+      void (options?.merge ? applyUpdate(path, data) : store.set(path, data)),
     update: async (data: Doc) => applyUpdate(path, data),
   };
 }
 
 vi.mock("firebase-admin/firestore", () => ({
-  FieldValue: { increment: (n: number) => new Increment(n) },
+  FieldValue: {
+    increment: (n: number) => new Increment(n),
+    arrayUnion: (...values: unknown[]) => new ArrayUnion(values),
+  },
   getFirestore: () => ({
     collection: (name: string) => ({
       doc: (id?: string) => docRef(`${name}/${id ?? `auto${++autoId}`}`),
@@ -301,5 +315,6 @@ describe("updateDriverStatusAction · conductor de flota", () => {
 
     expect(res.success).toBe(true);
     expect(store.get("drivers/fleet-1")?.status).toBe("active");
+    expect(store.get("users/fleet-1")?.roles).toContain("driver");
   });
 });

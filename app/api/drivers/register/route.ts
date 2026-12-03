@@ -2,10 +2,9 @@ import { getFirestore } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerAuthSession } from "@/lib/auth/server";
-import { sendEmail } from "@/lib/email/resend";
 import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+import { sendAccountCreatedEmails } from "@/lib/notifications/account-emails";
 import { createDriverIfAbsent, describeExistingDriver } from "@/lib/rides/driver-registration";
-import { escapeHtml } from "@/lib/security/html";
 import { enforceRateLimit, rateLimitPolicies } from "@/lib/security/rate-limit";
 import { VEHICLE_TYPES } from "@/types/driver";
 import { getVehicleCategory } from "@/types/mobility";
@@ -145,24 +144,10 @@ export async function POST(request: Request) {
     }
     console.log(`[NECO-DISPATCH] Conductor registrado en Firestore con UID: ${session.user.uid}`);
 
-    // El correo es informativo: si falla, el registro ya quedó guardado.
-    const emailHtml = `
-        <div style="font-family: Arial, sans-serif; max-w: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
-          <h2 style="color: #0f2e21;">¡Hola, ${escapeHtml(driverData.full_name)}!</h2>
-          <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0; color: #111827; line-height: 1.6;">
-            <p style="font-size: 16px; color: #059669; font-weight: bold;">Hemos recibido tu solicitud de registro como Conductor.</p>
-            <p>Tus datos están actualmente bajo revisión por nuestro equipo de logística. Una vez aprobada tu cuenta, te enviaremos una notificación para que puedas empezar a recibir solicitudes de viajes.</p>
-          </div>
-          <p style="margin-top: 30px; font-size: 12px; color: #6b7280;">
-            El equipo de Neco-Dispatch / Portal Necoclí
-          </p>
-        </div>
-      `;
-
-    await sendEmail({
-      to: driverData.email,
-      subject: "⏳ Tu solicitud de Conductor está en revisión",
-      html: emailHtml,
+    await sendAccountCreatedEmails({
+      email: driverData.email,
+      name: driverData.full_name,
+      type: "Conductor",
     });
 
     return NextResponse.json({

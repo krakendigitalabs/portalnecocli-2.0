@@ -48,7 +48,7 @@ export function LoginForm({
     setErrorMessage(null);
 
     try {
-      const credentials = await signInWithGoogle();
+      const { credentials, isNewUser } = await signInWithGoogle();
 
       if (
         allowedEmail &&
@@ -58,6 +58,16 @@ export function LoginForm({
         setErrorMessage("Este acceso está reservado para la cuenta operativa autorizada.");
         setLoadingPath(null);
         return;
+      }
+
+      if (isNewUser && (requestedRole === "merchant" || requestedRole === "customer")) {
+        await fetch("/api/notifications/account", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: requestedRole }),
+        }).catch((error: unknown) => {
+          console.warn("[AccountEmail] No se pudo notificar el alta:", error);
+        });
       }
 
       // Si hay un overrideNextPath (botón explícito), lo usamos.

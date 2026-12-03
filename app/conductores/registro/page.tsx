@@ -18,6 +18,9 @@ export default async function RegistroConductorPage() {
           <strong>{session.user.displayName || session.user.email || "futuro conductor"}</strong>,
           necesitamos unos datos sobre tu vehículo.
         </p>
+        <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800">
+          La activación requiere aprobación de Portal Necoclí / Kraken Digital.
+        </p>
         <DriverRegisterForm />
       </div>
     </main>

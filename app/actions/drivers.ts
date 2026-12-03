@@ -1,11 +1,12 @@
 "use server";
 
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServerAuthSession } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/email/resend";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
+import { sendAccountDecisionEmail } from "@/lib/notifications/account-emails";
 import { validateFleetDriverActivation } from "@/lib/fleet/fleet-service";
 import { escapeHtml } from "@/lib/security/html";
 import type { DriverStatus } from "@/types/driver";
@@ -64,54 +65,30 @@ export async function updateDriverStatusAction(
     }
 
     // 1. Actualizar estado en Firestore
-    await driverRef.update({
+    const now = new Date().toISOString();
+    const updateData: Record<string, unknown> = {
       status: newStatus,
-      updated_at: new Date().toISOString(),
-    });
+      updated_at: now,
+    };
+    if (newStatus === "active") {
+      updateData.approved_by = (await getServerAuthSession())?.user.uid ?? "";
+      updateData.approved_at = now;
+      await db
+        .collection("users")
+        .doc(String(driverData.user_id ?? driverId))
+        .set({ roles: FieldValue.arrayUnion("driver") }, { merge: true });
+    }
+    await driverRef.update(updateData);
 
     // 2. Enviar correo de notificación
     if (driverData.email) {
       const isAccepted = newStatus === "active";
-      const subject = isAccepted
-        ? "✅ ¡Bienvenido! Tu cuenta de Conductor ha sido activada"
-        : "❌ Actualización sobre tu solicitud de Conductor";
-
-      const safeReason = escapeHtml(
-        (reason ?? "").trim().slice(0, 300) ||
-          "No cumples con los requisitos actuales de la plataforma.",
-      );
-      const statusMessage = isAccepted
-        ? `<p style="font-size: 16px; color: #059669; font-weight: bold;">¡Felicidades! Tu cuenta ha sido APROBADA y está activa.</p>
-           <p>Ya puedes ingresar a tu tablero y empezar a recibir carreras inmediatamente.</p>`
-        : `<p style="font-size: 16px; color: #DC2626; font-weight: bold;">Tu solicitud ha sido DENEGADA.</p>
-           <p>Motivo: ${safeReason}</p>`;
-
-      const html = `
-        <div style="font-family: Arial, sans-serif; max-w: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
-          <h2 style="color: #0f2e21;">Hola ${escapeHtml(String(driverData.full_name ?? ""))},</h2>
-          <p>Te escribimos desde el equipo de <strong>Neco-Dispatch / Portal Necoclí</strong>.</p>
-          <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0;">
-            ${statusMessage}
-          </div>
-          ${
-            isAccepted
-              ? `
-            <a href="https://tours.portalnecocli.com/driver" style="display: inline-block; background-color: #0f2e21; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-              Ir a mi Tablero de Conductor
-            </a>
-          `
-              : ""
-          }
-          <p style="margin-top: 30px; font-size: 12px; color: #6b7280;">
-            Si tienes dudas, por favor contáctanos respondiendo a este correo.
-          </p>
-        </div>
-      `;
-
-      await sendEmail({
-        to: String(driverData.email),
-        subject,
-        html,
+      await sendAccountDecisionEmail({
+        email: String(driverData.email),
+        name: String(driverData.full_name ?? ""),
+        type: "Conductor",
+        approved: isAccepted,
+        reason,
       });
     }
 
