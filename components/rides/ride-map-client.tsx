@@ -89,6 +89,28 @@ function MapClickHandler({ enabled, onSelect }: { enabled: boolean; onSelect: (c
   return null;
 }
 
+function MapViewportSync({ origin, destination }: { origin: Coords; destination: Coords | null }) {
+  const map = useMap();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+      if (destination) {
+        map.fitBounds(
+          L.latLngBounds([
+            [origin.lat, origin.lng],
+            [destination.lat, destination.lng],
+          ]),
+          { padding: [40, 40], maxZoom: 15 },
+        );
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [destination, map, origin]);
+
+  return null;
+}
+
 function LocateButton({ target, onLocate }: { target: Coords; onLocate: () => void }) {
   const map = useMap();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -198,7 +220,7 @@ export default function RideMapClient({
     try {
       const params = new URLSearchParams({
         format: "jsonv2",
-        q: `${query}, Urabá, Antioquia, Colombia`,
+        q: `${query}, Necoclí, Urabá, Antioquia, Colombia`,
         limit: "5",
         countrycodes: "co",
         viewbox: "-77.2,9.2,-76.2,7.7",
@@ -218,10 +240,28 @@ export default function RideMapClient({
         lng: Number(result.lon),
         label: result.display_name.split(",").slice(0, 3).join(", "),
       }));
+      const first = parsed[0];
+      if (first) {
+        if (kind === "origin") {
+          setOrigin(first);
+          setOriginLabel(first.label);
+          setOriginQuery(first.label);
+        } else {
+          setDestination(first);
+          setDestinationName(first.label);
+          setDestinationQuery(first.label);
+        }
+      }
       if (kind === "origin") setOriginResults(parsed);
       else setDestinationResults(parsed);
     } catch (searchError: unknown) {
-      setError(searchError instanceof Error ? searchError.message : "No se pudo buscar el lugar.");
+      const message = searchError instanceof Error ? searchError.message : "";
+      const isAbort =
+        (searchError instanceof DOMException && searchError.name === "AbortError") ||
+        /abort|aborted|signal is aborted/i.test(message);
+      if (!isAbort) {
+        setError(message || "No se pudo buscar el lugar.");
+      }
     } finally {
       clearTimeout(timeout);
       setSearchingPlace(null);
@@ -339,6 +379,7 @@ export default function RideMapClient({
             attribution="&copy; OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+          <MapViewportSync origin={origin} destination={destination} />
           <MapClickHandler
             enabled={mapTarget !== null}
             onSelect={(coords) => {
@@ -410,10 +451,10 @@ export default function RideMapClient({
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { title: "Viajes en ciudad", subtitle: "Moto Taxi · Motocarro · Carro", icon: CarFront, vehicle: "motocarro" as VehicleCategoryId },
-                { title: "Ciudad a Ciudad", subtitle: "Arboletes · Turbo · Apartadó", icon: MapPin, vehicle: "carro_turismo" as VehicleCategoryId },
-                { title: "Entregas", subtitle: "Paquetes en Urabá", icon: Package, vehicle: "moto" as VehicleCategoryId },
-                { title: "Flete / Carga", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
+                { title: "Casco urbano Necoclí", subtitle: "Moto Taxi · Motocarro · Carro", icon: CarFront, vehicle: "motocarro" as VehicleCategoryId },
+                { title: "De Necoclí a vereda o a municipio", subtitle: "Arboletes · Turbo · Apartadó", icon: MapPin, vehicle: "carro_turismo" as VehicleCategoryId },
+                { title: "Domicilio casco urbano", subtitle: "Paquetes en Necoclí", icon: Package, vehicle: "moto" as VehicleCategoryId },
+                { title: "Flete de Necoclí a veredas", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
               ].map(({ title, subtitle, icon: Icon, vehicle: nextVehicle }) => (
                 <button key={title} type="button" onClick={() => handleSelectVehicle(nextVehicle)} className="rounded-2xl bg-[#1c1e22] p-4 text-left ring-1 ring-white/10 transition hover:ring-[#AA8C2C]">
                   <Icon className="mb-5 h-5 w-5 text-[#D4AF37]" />
@@ -427,6 +468,7 @@ export default function RideMapClient({
           <div className="space-y-3">
             <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Origen y destino</p>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">ORIGEN</p>
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-[#D4AF37] shadow-[0_0_12px_#D4AF37]" />
                 <input value={originQuery} onChange={(event) => setOriginQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("origin")} placeholder="Lugar de recogida (Origen)" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
@@ -440,6 +482,7 @@ export default function RideMapClient({
               <button type="button" onClick={() => setMapTarget("origin")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#D4AF37]"><MapPin className="h-3 w-3" /> ELEGIR EN EL MAPA</button>
             </div>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">DESTINO</p>
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
                 <input value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
@@ -493,8 +536,50 @@ export default function RideMapClient({
             <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
             <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
               <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D4AF37]" />
-              <span>Acepto el contrato digital {CONTRACT_MODEL_LABELS[category.contractModel]} y la comisión del 10% de TransPortal Necoclí.</span>
+              <span>Acepto el contrato digital</span>
             </label>
+            <details className="rounded-2xl border border-[#AA8C2C] bg-[#1c1e22] px-4 py-3 text-xs leading-5 text-white/70">
+              <summary className="cursor-pointer font-black text-[#D4AF37]">
+                Ver marco legal en Colombia (Contrato digital)
+              </summary>
+              <div className="mt-3 space-y-3">
+                <p>
+                  <strong className="text-white">Constitución Política de Colombia (Art. 333).</strong>{" "}
+                  Reconoce la libertad económica, la libertad de empresa y la iniciativa privada dentro
+                  de los límites del bien común, permitiendo la participación de particulares y aliados
+                  independientes en actividades lícitas de movilidad.
+                </p>
+                <p>
+                  <strong className="text-white">Código Civil (Arts. 1973 y siguientes) y Código de Comercio.</strong>{" "}
+                  El servicio se instrumenta mediante contrato de arrendamiento de vehículo con
+                  conductor y/o prestación de servicios de movilidad entre particulares, usuarios y
+                  aliados independientes, con obligaciones de información, pago, cuidado y cumplimiento
+                  de lo acordado.
+                </p>
+                <p>
+                  <strong className="text-white">Ley 527 de 1999 y Decreto 2364 de 2012.</strong>{" "}
+                  Los mensajes de datos, contratos electrónicos y mecanismos de firma electrónica o
+                  digital son válidos jurídicamente y pueden ser utilizados como medios de prueba en
+                  Colombia cuando permiten identificar a las partes y conservar la integridad del
+                  acuerdo.
+                </p>
+                <p>
+                  <strong className="text-white">Ley 1581 de 2012 y Decreto 1377 de 2013.</strong>{" "}
+                  Los datos personales se tratan bajo principios de legalidad, finalidad, libertad,
+                  seguridad, confidencialidad, acceso y circulación restringida. El usuario puede ejercer
+                  sus derechos de consulta, actualización, rectificación y supresión conforme al régimen
+                  de Habeas Data.
+                </p>
+                <p>
+                  <strong className="text-white">Rol de TransPortal Necoclí.</strong>{" "}
+                  TransPortal Necoclí opera como plataforma tecnológica de intermediación que conecta
+                  usuarios con conductores y flotas verificados. La plataforma cobra una comisión
+                  tecnológica del 10% por la gestión y conexión; la prestación material del servicio,
+                  la idoneidad del vehículo, la conducción y las obligaciones directas frente al usuario
+                  corresponden al aliado prestador del servicio.
+                </p>
+              </div>
+            </details>
           </div>
 
           <button type="button" onClick={handleRequestRide} disabled={!hasDestination || !leaseAccepted || loading || searchingPlace !== null} className="w-full rounded-2xl bg-[#D4AF37] py-4 text-base font-black text-black transition hover:bg-[#F3E5AB] disabled:cursor-not-allowed disabled:opacity-40">
