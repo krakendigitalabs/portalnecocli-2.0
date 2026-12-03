@@ -169,6 +169,8 @@ export default function RideMapClient({
   const [gpsAttempt, setGpsAttempt] = useState(0);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [customOffer, setCustomOffer] = useState("");
+  const [serviceMode, setServiceMode] = useState<"urbano" | "vereda" | "domicilio" | "flete">("urbano");
+  const [cargoType, setCargoType] = useState<"Liviana" | "Mercado" | "Trasteo / Mudanza">("Liviana");
 
   useEffect(() => {
     mapTargetRef.current = mapTarget;
@@ -541,11 +543,41 @@ export default function RideMapClient({
       <section className="relative mt-0 rounded-t-[32px] bg-[#121316] px-4 pb-8 pt-5 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] sm:px-6">
         <div className="mx-auto max-w-2xl space-y-6">
           <div className="mx-auto h-1 w-12 rounded-full bg-white/20" />
-          <button type="button" onClick={focusDestinationInput} className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-4 text-left ring-1 ring-white/10">
-            <Search className="h-5 w-5 text-[#D4AF37]" />
-            <span className="flex-1 text-base font-black">¿A dónde y por cuánto?</span>
-            <ArrowRight className="h-5 w-5 text-white/45" />
-          </button>
+          <div className="space-y-1">
+            <div className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-3.5 ring-1 ring-white/10 focus-within:ring-[#D4AF37]">
+              <Search className="h-5 w-5 shrink-0 text-[#D4AF37]" />
+              <input
+                type="text"
+                value={destinationQuery}
+                onChange={(event) => setDestinationQuery(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")}
+                placeholder="¿A dónde y por cuánto?"
+                className="min-w-0 flex-1 bg-transparent text-base font-black text-white outline-none placeholder:text-white/75"
+              />
+              <button
+                type="button"
+                onClick={() => void searchPlace("destination")}
+                aria-label="Buscar destino rápido"
+                className="text-white/60 transition hover:text-[#D4AF37]"
+              >
+                {searchingPlace === "destination" ? "…" : <ArrowRight className="h-5 w-5" />}
+              </button>
+            </div>
+            {destinationResults.length > 0 && (
+              <div className="rounded-2xl bg-[#1c1e22] p-2 ring-1 ring-[#D4AF37]/40">
+                {destinationResults.map((result) => (
+                  <button
+                    key={`quick-${result.lat}-${result.lng}`}
+                    type="button"
+                    onClick={() => choosePlace("destination", result)}
+                    className="block w-full truncate rounded-xl px-3 py-2 text-left text-xs font-bold text-white/85 hover:bg-white/10"
+                  >
+                    {result.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div>
             <div className="mb-3 flex items-center justify-between">
@@ -554,24 +586,66 @@ export default function RideMapClient({
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { title: "Casco urbano Necoclí", subtitle: "Moto Taxi · Motocarro · Carro", icon: CarFront, vehicle: "motocarro" as VehicleCategoryId },
-                { title: "De Necoclí a vereda o a municipio", subtitle: "Arboletes · Turbo · Apartadó", icon: MapPin, vehicle: "carro_turismo" as VehicleCategoryId },
-                { title: "Domicilio casco urbano", subtitle: "Paquetes en Necoclí", icon: Package, vehicle: "moto" as VehicleCategoryId },
-                { title: "Flete de Necoclí a veredas", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
-              ].map(({ title, subtitle, icon: Icon, vehicle: nextVehicle }) => (
-                <button key={title} type="button" onClick={() => handleSelectVehicle(nextVehicle)} className="rounded-2xl bg-[#1c1e22] p-4 text-left ring-1 ring-white/10 transition hover:ring-[#AA8C2C]">
+                { id: "urbano" as const, title: "Casco urbano Necoclí", subtitle: "Moto Taxi · Motocarro · Carro", icon: CarFront, vehicle: "motocarro" as VehicleCategoryId },
+                { id: "vereda" as const, title: "De Necoclí a vereda o a municipio", subtitle: "Arboletes · Turbo · Apartadó", icon: MapPin, vehicle: "carro_turismo" as VehicleCategoryId },
+                { id: "domicilio" as const, title: "Domicilio casco urbano", subtitle: "Paquetes en Necoclí", icon: Package, vehicle: "moto" as VehicleCategoryId },
+                { id: "flete" as const, title: "Flete de Necoclí a veredas", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
+              ].map(({ id, title, subtitle, icon: Icon, vehicle: nextVehicle }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setServiceMode(id);
+                    handleSelectVehicle(nextVehicle);
+                  }}
+                  className={`rounded-2xl p-4 text-left transition ${serviceMode === id ? "bg-[#24262c] ring-2 ring-[#D4AF37]" : "bg-[#1c1e22] ring-1 ring-white/10 hover:ring-[#AA8C2C]"}`}
+                >
                   <Icon className="mb-5 h-5 w-5 text-[#D4AF37]" />
                   <p className="text-sm font-black text-white">{title}</p>
                   <p className="mt-1 text-[10px] leading-4 text-white/50">{subtitle}</p>
                 </button>
               ))}
             </div>
+            {serviceMode === "vereda" && (
+              <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#1c1e22] px-4 py-3 ring-1 ring-white/10">
+                <span className="text-xs font-bold text-white/75">Pasajeros</span>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4].map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => setPassengers(count)}
+                      className={`h-8 w-8 rounded-xl text-xs font-black ${passengers === count ? "bg-[#D4AF37] text-black" : "bg-white/10 text-white/70"}`}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {serviceMode === "flete" && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["Liviana", "Mercado", "Trasteo / Mudanza"] as const).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => {
+                      setCargoType(type);
+                      setNotes(`Flete · Carga ${type}`);
+                    }}
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-black ${cargoType === type ? "bg-[#D4AF37] text-black" : "bg-[#1c1e22] text-white/70 ring-1 ring-white/10"}`}
+                  >
+                    {type}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
             <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Origen y destino</p>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
-              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">ORIGEN</p>
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">{serviceMode === "domicilio" ? "PUNTO DE RECOGIDA DEL PAQUETE" : "ORIGEN"}</p>
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-[#D4AF37] shadow-[0_0_12px_#D4AF37]" />
                 <input value={originQuery} onChange={(event) => setOriginQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("origin")} placeholder="Lugar de recogida (Origen)" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
@@ -585,7 +659,7 @@ export default function RideMapClient({
               <button type="button" onClick={() => setMapTarget("origin")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#D4AF37]"><MapPin className="h-3 w-3" /> ELEGIR EN EL MAPA</button>
             </div>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
-              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">DESTINO</p>
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">{serviceMode === "domicilio" ? "PUNTO DE ENTREGA" : "DESTINO"}</p>
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
                 <input ref={destinationInputRef} value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
@@ -631,7 +705,7 @@ export default function RideMapClient({
 
           <div className="space-y-3">
             {cleanPhone.length !== 10 && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />}
-            <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
+            <input id="ride-notes" type="text" placeholder={serviceMode === "domicilio" ? "¿Qué enviamos? (comida, llaves, paquete)" : serviceMode === "flete" ? "Describe la carga o mudanza" : "Nota para el conductor (opcional)"} value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
             <p className="text-[11px] leading-4 text-white/50">El pago se acuerda y realiza directamente entre el turista y el conductor.</p>
             <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
               <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D4AF37]" />

@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https:",
       "connect-src 'self' https: wss:",
+      "worker-src 'self' blob:",
+      "child-src 'self' blob:",
       "frame-src 'self' https://checkout.wompi.co https://www.youtube-nocookie.com https://www.google.com https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
       ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
