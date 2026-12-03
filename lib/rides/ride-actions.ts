@@ -12,6 +12,7 @@ import {
   buildAcceptanceSnapshot,
   buildCommissionTransaction,
   buildLeaseContract,
+  calculateDistanceKm,
   calculateRidePricing,
   isCompanyDriver,
   isNightRate,
@@ -21,6 +22,7 @@ import {
   validateFleetAcceptance,
 } from "./ride-service";
 import { requireSessionUser, toErrorMessage } from "./session";
+import { calculateDynamicOffers } from "./dynamic-offers";
 
 /** Devuelve el uid del conductor autenticado en el servidor; nunca confía en IDs del cliente. */
 async function requireDriverUid(): Promise<string> {
@@ -273,6 +275,26 @@ export async function createRideAction(
     }
 
     const fare = resolveBaseFare(data);
+    let basePrice = fare.basePrice;
+    if (data.offerPrice !== undefined) {
+      if (!data.originCoords || !data.destinationCoords) {
+        return { success: false, error: "La oferta requiere coordenadas válidas de origen y destino." };
+      }
+      const distanceKm = calculateDistanceKm(data.originCoords, data.destinationCoords);
+      const offer = calculateDynamicOffers({
+        origin: data.originCoords,
+        destination: data.destinationCoords,
+        distanceKm,
+        destinationName: data.destination,
+      }).find((candidate) => candidate.vehicleType === data.vehicleType);
+      if (!offer || data.offerPrice < offer.minOffer || data.offerPrice > offer.maxOffer) {
+        return {
+          success: false,
+          error: "La oferta está fuera del rango permitido para esta ruta.",
+        };
+      }
+      basePrice = data.offerPrice;
+    }
     const isRental = category.group === "micromovilidad";
     const acceptedAt = new Date().toISOString();
     const ride: Omit<Ride, "id"> = {
@@ -280,7 +302,7 @@ export async function createRideAction(
       destination: data.destination,
       route_key: fare.routeKey,
       ...calculateRidePricing(
-        fare.basePrice,
+        basePrice,
         !isRental && isNightRate(),
         data.vehicleType,
         fare.routeKey === "urbano" || fare.routeKey.includes("urbanas"),

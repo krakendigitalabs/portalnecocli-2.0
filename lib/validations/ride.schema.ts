@@ -27,6 +27,7 @@ const createRideBaseSchema = z.object({
   leaseAccepted: z.boolean().optional(),
   originCoords: coordsSchema.optional(),
   destinationCoords: coordsSchema.optional(),
+  offerPrice: z.number().int().min(100).max(500000).optional(),
 });
 
 export const createRideInputSchema = createRideBaseSchema.superRefine((value, ctx) => {
