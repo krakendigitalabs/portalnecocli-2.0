@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CarFront,
@@ -10,10 +10,10 @@ import {
   Search,
   Truck,
 } from "lucide-react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import * as maplibregl from "maplibre-gl";
+import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
-import { Circle, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { createRideAction } from "@/lib/rides/ride-actions";
 import { calculateDistanceKm } from "@/lib/rides/ride-service";
 import {
@@ -38,21 +38,63 @@ export interface RideMapProps {
 type Coords = { lat: number; lng: number };
 type SearchResult = { lat: number; lng: number; label: string };
 type PaymentMethod = "cash" | "nequi" | "daviplata";
+type RouteData = { coordinates: [number, number][]; distanceKm: number; durationMinutes: number };
 
 const NECOCLI_CENTER: Coords = { lat: 8.4239, lng: -76.7828 };
 
-function createPinIcon(bgColor: string, emoji: string) {
-  return L.divIcon({
-    className: "custom-ride-pin",
-    html: `<div style="width:34px;height:34px;border-radius:9999px 9999px 9999px 0;background:${bgColor};transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:15px">${emoji}</span></div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 34],
-    popupAnchor: [0, -34],
-  });
+function createPinElement(color: string): HTMLDivElement {
+  const element = document.createElement("div");
+  element.style.cssText = `width:28px;height:28px;border-radius:9999px 9999px 9999px 0;background:${color};transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35)`;
+  return element;
 }
 
-const originIcon = createPinIcon("#D4AF37", "●");
-const destinationIcon = createPinIcon("#ef4444", "●");
+function haversineDistanceKm(origin: Coords, destination: Coords): number {
+  const earthRadiusKm = 6371;
+  const latDelta = ((destination.lat - origin.lat) * Math.PI) / 180;
+  const lngDelta = ((destination.lng - origin.lng) * Math.PI) / 180;
+  const a =
+    Math.sin(latDelta / 2) ** 2 +
+    Math.cos((origin.lat * Math.PI) / 180) *
+      Math.cos((destination.lat * Math.PI) / 180) *
+      Math.sin(lngDelta / 2) ** 2;
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function straightRoute(origin: Coords, destination: Coords): RouteData {
+  const distanceKm = haversineDistanceKm(origin, destination);
+  return {
+    coordinates: [
+      [origin.lng, origin.lat],
+      [destination.lng, destination.lat],
+    ],
+    distanceKm,
+    durationMinutes: Math.max(1, Math.round((distanceKm / 35) * 60)),
+  };
+}
+
+async function fetchOsrmRoute(origin: Coords, destination: Coords): Promise<RouteData> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`,
+      { signal: controller.signal },
+    );
+    if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
+    const data = (await response.json()) as {
+      routes?: Array<{ distance: number; duration: number; geometry?: { coordinates: [number, number][] } }>;
+    };
+    const route = data.routes?.[0];
+    if (!route?.geometry?.coordinates?.length) throw new Error("OSRM no devolvió una ruta.");
+    return {
+      coordinates: route.geometry.coordinates,
+      distanceKm: route.distance / 1000,
+      durationMinutes: Math.max(1, Math.round(route.duration / 60)),
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   const controller = new AbortController();
@@ -80,61 +122,6 @@ async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   }
 }
 
-function MapClickHandler({ enabled, onSelect }: { enabled: boolean; onSelect: (coords: Coords) => void }) {
-  useMapEvents({
-    click(event) {
-      if (enabled) onSelect({ lat: event.latlng.lat, lng: event.latlng.lng });
-    },
-  });
-  return null;
-}
-
-function MapViewportSync({ origin, destination }: { origin: Coords; destination: Coords | null }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      map.invalidateSize();
-      if (destination) {
-        map.fitBounds(
-          L.latLngBounds([
-            [origin.lat, origin.lng],
-            [destination.lat, destination.lng],
-          ]),
-          { padding: [40, 40], maxZoom: 15 },
-        );
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [destination, map, origin]);
-
-  return null;
-}
-
-function LocateButton({ target, onLocate }: { target: Coords; onLocate: () => void }) {
-  const map = useMap();
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (buttonRef.current) L.DomEvent.disableClickPropagation(buttonRef.current);
-  }, []);
-
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      aria-label="Mi ubicación"
-      onClick={() => {
-        onLocate();
-        map.flyTo([target.lat, target.lng], 16, { duration: 0.6 });
-      }}
-      className="absolute bottom-4 right-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[#121316] text-[#D4AF37] shadow-xl ring-1 ring-white/20 transition hover:bg-[#1c1e22]"
-    >
-      <LocateFixed className="h-5 w-5" />
-    </button>
-  );
-}
-
 export default function RideMapClient({
   userName,
   userPhone,
@@ -142,6 +129,13 @@ export default function RideMapClient({
   initialDestination,
 }: RideMapProps) {
   const router = useRouter();
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const originMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const destinationMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const destinationInputRef = useRef<HTMLInputElement | null>(null);
+  const offersRef = useRef<HTMLDivElement | null>(null);
+  const mapTargetRef = useRef<"origin" | "destination" | null>(null);
   const [origin, setOrigin] = useState<Coords | null>(null);
   const [destination, setDestination] = useState<Coords | null>(null);
   const [originQuery, setOriginQuery] = useState("Necoclí centro");
@@ -155,6 +149,7 @@ export default function RideMapClient({
   const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
   const [notes, setNotes] = useState("");
   const [phoneInput, setPhoneInput] = useState(userPhone || "");
+  const [route, setRoute] = useState<RouteData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [vehicle, setVehicle] = useState<VehicleCategoryId>(initialVehicle);
@@ -164,6 +159,17 @@ export default function RideMapClient({
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [customOffer, setCustomOffer] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+
+  useEffect(() => {
+    mapTargetRef.current = mapTarget;
+  }, [mapTarget]);
+
+  useEffect(() => {
+    if (userPhone.replace(/\D/g, "").length !== 10) {
+      const savedPhone = localStorage.getItem("transportal_user_phone") ?? "";
+      if (savedPhone.replace(/\D/g, "").length === 10) setPhoneInput(savedPhone);
+    }
+  }, [userPhone]);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,19 +202,131 @@ export default function RideMapClient({
     };
   }, [gpsAttempt]);
 
-  const originEventHandlers = useMemo<L.LeafletEventHandlerFnMap>(
-    () => ({
-      dragend(event) {
-        const marker = event.target as L.Marker;
-        const coords = marker.getLatLng();
-        setOrigin({ lat: coords.lat, lng: coords.lng });
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: "https://tiles.openfreemap.org/styles/dark",
+      center: [NECOCLI_CENTER.lng, NECOCLI_CENTER.lat],
+      zoom: 14,
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("click", (event: maplibregl.MapMouseEvent) => {
+      const currentMapTarget = mapTargetRef.current;
+      if (!currentMapTarget) return;
+      const coords = { lat: event.lngLat.lat, lng: event.lngLat.lng };
+      if (currentMapTarget === "origin") {
+        setOrigin(coords);
+        setOriginLabel("Punto marcado en el mapa");
+        setOriginQuery("Punto marcado en el mapa");
+      } else {
+        setDestination(coords);
+        setDestinationName("Punto marcado en el mapa");
+        setDestinationQuery("Punto marcado en el mapa");
+      }
+      setMapTarget(null);
+    });
+    map.on("load", () => {
+      map.addSource("ride-route", {
+        type: "geojson",
+        data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
+      });
+      map.addLayer({
+        id: "ride-route-line",
+        type: "line",
+        source: "ride-route",
+        paint: { "line-color": "#D4AF37", "line-width": 5, "line-opacity": 0.95 },
+      });
+    });
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !origin) return;
+    const updateMarkers = () => {
+      originMarkerRef.current?.remove();
+      destinationMarkerRef.current?.remove();
+      originMarkerRef.current = new maplibregl.Marker({ element: createPinElement("#D4AF37"), draggable: true })
+        .setLngLat([origin.lng, origin.lat])
+        .addTo(map);
+      originMarkerRef.current.on("dragend", () => {
+        const point = originMarkerRef.current?.getLngLat();
+        if (!point) return;
+        setOrigin({ lat: point.lat, lng: point.lng });
         setOriginLabel("Punto de recogida ajustado");
         setOriginQuery("Punto de recogida ajustado");
         setUsedFallbackOrigin(false);
-      },
-    }),
-    [],
-  );
+      });
+      if (destination) {
+        destinationMarkerRef.current = new maplibregl.Marker({ element: createPinElement("#ef4444") })
+          .setLngLat([destination.lng, destination.lat])
+          .addTo(map);
+      }
+      if (destination) {
+        const bounds = new maplibregl.LngLatBounds([origin.lng, origin.lat], [origin.lng, origin.lat]);
+        bounds.extend([destination.lng, destination.lat]);
+        map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 700 });
+      } else {
+        map.flyTo({ center: [origin.lng, origin.lat], zoom: 15, duration: 500 });
+      }
+    };
+    if (map.isStyleLoaded()) updateMarkers();
+    else map.once("load", updateMarkers);
+    return () => {
+      originMarkerRef.current?.remove();
+      destinationMarkerRef.current?.remove();
+    };
+  }, [origin, destination]);
+
+  useEffect(() => {
+    if (!origin || !destination) {
+      setRoute(null);
+      return;
+    }
+    let cancelled = false;
+    setRoute(straightRoute(origin, destination));
+    void fetchOsrmRoute(origin, destination)
+      .then((nextRoute) => {
+        if (!cancelled) setRoute(nextRoute);
+      })
+      .catch(() => {
+        if (!cancelled) setRoute(straightRoute(origin, destination));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [origin, destination]);
+
+  useEffect(() => {
+    const source = mapRef.current?.getSource("ride-route") as GeoJSONSource | undefined;
+    if (!route) return;
+    const data = {
+      type: "Feature",
+      properties: {},
+      geometry: { type: "LineString", coordinates: route.coordinates },
+    } as const;
+    if (source) {
+      source.setData(data);
+    } else {
+      mapRef.current?.once("load", () => {
+        const loadedSource = mapRef.current?.getSource("ride-route") as GeoJSONSource | undefined;
+        loadedSource?.setData(data);
+      });
+    }
+  }, [route]);
+
+  useEffect(() => {
+    if (origin && destination) {
+      window.requestAnimationFrame(() => {
+        offersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [origin, destination]);
 
   async function searchPlace(kind: "origin" | "destination") {
     const query = (kind === "origin" ? originQuery : destinationQuery).trim();
@@ -290,13 +408,18 @@ export default function RideMapClient({
     setDestinationResults([]);
   }
 
+  function focusDestinationInput() {
+    destinationInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    destinationInputRef.current?.focus();
+  }
+
   if (!origin) {
     return <div className="flex min-h-[420px] items-center justify-center bg-[#121316] text-xs font-black uppercase tracking-widest text-white/40">Obteniendo tu ubicación...</div>;
   }
 
   const category = VEHICLE_CATEGORIES[vehicle];
   const hasDestination = category.group === "micromovilidad" || Boolean(destination) || Boolean(initialDestination);
-  const distance = destination ? calculateDistanceKm(origin, destination) : 0;
+  const distance = destination ? (route?.distanceKm ?? calculateDistanceKm(origin, destination)) : 0;
   const offers = destination
     ? calculateDynamicOffers({ origin, destination, distanceKm: distance, destinationName })
     : [];
@@ -315,8 +438,8 @@ export default function RideMapClient({
     if (loading || !hasDestination) return;
     const currentOrigin = origin;
     if (!currentOrigin) return;
-    if (cleanPhone.length < 7) {
-      setError("Ingresa un número de celular válido.");
+    if (cleanPhone.length !== 10) {
+      setError("Ingresa un número de celular válido de 10 dígitos.");
       return;
     }
     if (!leaseAccepted) {
@@ -340,6 +463,7 @@ export default function RideMapClient({
     }
     setLoading(true);
     setError("");
+    localStorage.setItem("transportal_user_phone", cleanPhone);
     try {
       const originAddress = await getAddressFromCoords(currentOrigin.lat, currentOrigin.lng);
       const destinationAddress = destination
@@ -374,50 +498,18 @@ export default function RideMapClient({
   return (
     <div className="min-h-screen overflow-hidden bg-[#121316] text-white">
       <div className="relative z-0 isolate mt-0 h-[52vh] min-h-[360px] max-h-[560px] w-full overflow-hidden map-dark-tiles">
-        <MapContainer center={[origin.lat, origin.lng]} zoom={15} zoomControl={false} style={{ height: "100%", width: "100%" }}>
-          <TileLayer
-            attribution="&copy; OpenStreetMap contributors"
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapViewportSync origin={origin} destination={destination} />
-          <MapClickHandler
-            enabled={mapTarget !== null}
-            onSelect={(coords) => {
-              if (mapTarget === "origin") {
-                setOrigin(coords);
-                setOriginLabel("Punto marcado en el mapa");
-                setOriginQuery("Punto marcado en el mapa");
-              } else {
-                setDestination(coords);
-                setDestinationName("Punto marcado en el mapa");
-                setDestinationQuery("Punto marcado en el mapa");
-              }
-              setMapTarget(null);
-            }}
-          />
-          {URABA_COVERAGE.map((area) => (
-            <Circle
-              key={area.name}
-              center={[area.center.lat, area.center.lng]}
-              radius={area.radiusKm * 1000}
-              pathOptions={{ color: area.color, fillColor: area.color, fillOpacity: 0.1, weight: 1 }}
-            >
-              <Popup>{area.name}: cobertura TransPortal Necoclí</Popup>
-            </Circle>
-          ))}
-          <Marker position={[origin.lat, origin.lng]} icon={originIcon} draggable eventHandlers={originEventHandlers}>
-            <Popup>Punto de recogida. Arrástralo para ajustar.</Popup>
-          </Marker>
-          {destination && (
-            <>
-              <Marker position={[destination.lat, destination.lng]} icon={destinationIcon}>
-                <Popup>Destino</Popup>
-              </Marker>
-              <Polyline positions={[[origin.lat, origin.lng], [destination.lat, destination.lng]]} pathOptions={{ color: "#D4AF37", weight: 4, opacity: 0.95 }} />
-            </>
-          )}
-          <LocateButton target={origin} onLocate={() => setGpsAttempt((attempt) => attempt + 1)} />
-        </MapContainer>
+        <div ref={mapContainerRef} className="h-full w-full" />
+        <button
+          type="button"
+          aria-label="Mi ubicación"
+          onClick={() => {
+            setGpsAttempt((attempt) => attempt + 1);
+            mapRef.current?.flyTo({ center: [origin.lng, origin.lat], zoom: 16, duration: 600 });
+          }}
+          className="absolute bottom-4 right-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[#121316] text-[#D4AF37] shadow-xl ring-1 ring-white/20 transition hover:bg-[#1c1e22]"
+        >
+          <LocateFixed className="h-5 w-5" />
+        </button>
         <div className="absolute left-4 right-20 top-4 z-[1000] rounded-2xl bg-[#121316]/95 px-4 py-3 shadow-xl ring-1 ring-white/10">
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">Punto de recogida</p>
           <p className="truncate text-sm font-bold text-white">{originLabel}</p>
@@ -429,16 +521,10 @@ export default function RideMapClient({
           </div>
         )}
       </div>
-      <style jsx>{`
-        .map-dark-tiles :global(.leaflet-tile-pane) {
-          filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
-        }
-      `}</style>
-
       <section className="relative mt-0 rounded-t-[32px] bg-[#121316] px-4 pb-8 pt-5 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] sm:px-6">
         <div className="mx-auto max-w-2xl space-y-6">
           <div className="mx-auto h-1 w-12 rounded-full bg-white/20" />
-          <button type="button" onClick={() => setMapTarget("destination")} className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-4 text-left ring-1 ring-white/10">
+          <button type="button" onClick={focusDestinationInput} className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-4 text-left ring-1 ring-white/10">
             <Search className="h-5 w-5 text-[#D4AF37]" />
             <span className="flex-1 text-base font-black">¿A dónde y por cuánto?</span>
             <ArrowRight className="h-5 w-5 text-white/45" />
@@ -485,7 +571,7 @@ export default function RideMapClient({
               <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">DESTINO</p>
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
-                <input value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
+                <input ref={destinationInputRef} value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
                 <button type="button" onClick={() => void searchPlace("destination")} className="text-white/60 hover:text-[#F3E5AB]" aria-label="Buscar destino">
                   {searchingPlace === "destination" ? "…" : <Search className="h-4 w-4" />}
                 </button>
@@ -503,7 +589,7 @@ export default function RideMapClient({
           </div>
 
           {destination && (
-            <div className="space-y-3">
+            <div ref={offersRef} className="space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Oferta y confirmación</p>
                 <span className={`rounded-full px-3 py-1 text-[10px] font-black ${withinCoverage ? "bg-[#D4AF37] text-black" : "bg-red-500 text-white"}`}>{withinCoverage ? "Cobertura activa" : "Fuera de cobertura"}</span>
@@ -532,7 +618,7 @@ export default function RideMapClient({
                 <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex-1 rounded-xl px-3 py-3 text-xs font-black ${paymentMethod === value ? "bg-[#D4AF37] text-black" : "bg-[#1c1e22] text-white/60 ring-1 ring-white/10"}`}>{label}</button>
               ))}
             </div>
-            {!userPhone && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />}
+            {cleanPhone.length !== 10 && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />}
             <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
             <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
               <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D4AF37]" />
