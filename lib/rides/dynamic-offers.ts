@@ -1,3 +1,4 @@
+import { TARIFF_RULES_2026 } from "@/data/tariffs-2026";
 import { lookupTariff } from "@/lib/rides/tariff-lookup";
 import { estimateFareByDistance } from "@/lib/rides/ride-service";
 import { toCategoryId } from "@/types/mobility";
@@ -94,9 +95,32 @@ function baseForOffer(
   distanceKm: number,
   intermunicipal: boolean,
 ): number {
-  const officialVehicle = toCategoryId(vehicleType) === "moto" ? "moto" : "taxi";
+  const category = toCategoryId(vehicleType);
+  const officialVehicle = category === "moto" ? "moto" : category === "motocarro" ? "motocarro" : "taxi";
   const official = intermunicipal ? lookupTariff(destination, officialVehicle) : null;
   return official?.tariff?.price ?? estimateFareByDistance(distanceKm, vehicleType);
+}
+
+function isNecocliUrbanRoute(origin: RideCoords, destination: RideCoords, distanceKm: number): boolean {
+  const necocli = URABA_COVERAGE[0];
+  return (
+    distanceKm <= 8 &&
+    distanceBetweenCoords(origin, necocli.center) <= 8 &&
+    distanceBetweenCoords(destination, necocli.center) <= 8
+  );
+}
+
+function getNecocliUrbanFare(vehicleType: VehicleType, fareBand: FareBand): number {
+  switch (toCategoryId(vehicleType)) {
+    case "moto":
+      return fareBand === "Nocturna"
+        ? TARIFF_RULES_2026.moto.urbanNightCop
+        : TARIFF_RULES_2026.moto.urbanBaseCop;
+    case "motocarro":
+      return TARIFF_RULES_2026.motocarro.urbanBaseCop;
+    default:
+      return TARIFF_RULES_2026.taxi.urbanBaseCop;
+  }
 }
 
 export function calculateDynamicOffers(input: {
@@ -114,6 +138,7 @@ export function calculateDynamicOffers(input: {
   const demand = demandMultiplier(demandLevel);
   const municipality = getNearestMunicipality(input.destination).name;
   const destinationName = input.destinationName ?? municipality;
+  const urbanNecocli = isNecocliUrbanRoute(input.origin, input.destination, input.distanceKm);
   const definitions: Array<{
     id: string;
     label: string;
@@ -130,13 +155,17 @@ export function calculateDynamicOffers(input: {
 
   return definitions
     .map((definition) => {
-      const base = baseForOffer(
-        definition.vehicleType,
-        destinationName,
-        input.distanceKm,
-        definition.intermunicipal && intermunicipal,
-      );
-      const suggestedFare = roundToHundred(base * definition.factor * timeMultiplier * demand);
+      const base = urbanNecocli
+        ? getNecocliUrbanFare(definition.vehicleType, fareBand)
+        : baseForOffer(
+            definition.vehicleType,
+            destinationName,
+            input.distanceKm,
+            definition.intermunicipal && intermunicipal,
+          );
+      const suggestedFare = urbanNecocli
+        ? base
+        : roundToHundred(base * definition.factor * timeMultiplier * demand);
       const minOffer = roundToHundred(suggestedFare * 0.9);
       const maxOffer = roundToHundred(suggestedFare * 1.1);
       return {
