@@ -20,6 +20,9 @@ export default async function CompanyRegistrationPage() {
         <p className="mb-8 text-center text-sm text-ink/50">
           Administra una o varias unidades y a sus conductores desde un solo panel.
         </p>
+        <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800">
+          La activación requiere aprobación de Portal Necoclí / Kraken Digital.
+        </p>
         <CompanyRegisterForm defaultEmail={session.user.email ?? ""} />
       </div>
     </main>

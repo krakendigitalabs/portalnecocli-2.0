@@ -45,6 +45,22 @@ export function AuthEntry() {
             <Heart className="w-5 h-5" />
             <span className="text-sm font-medium">Favoritos</span>
           </Link>
+          {session.user?.roles.includes("driver") ? (
+            <Link href="/driver" className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-teal hover:bg-teal/10">
+              <span className="text-sm">Panel de Conductor</span>
+            </Link>
+          ) : null}
+          {session.user?.roles.includes("fleet_owner") ? (
+            <Link href="/fleet" className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-teal hover:bg-teal/10">
+              <span className="text-sm">Panel de Empresa / Flota</span>
+            </Link>
+          ) : null}
+          {session.user && !session.user.roles.includes("driver") && !session.user.roles.includes("fleet_owner") ? (
+            <>
+              <Link href="/conductores/registro" className="px-3 py-2 text-xs text-ink/55 hover:text-ink">¿Quieres conducir? Regístrate como conductor</Link>
+              <Link href="/transporte/empresas/registro" className="px-3 py-2 text-xs text-ink/55 hover:text-ink">¿Tienes empresa? Regístrala aquí</Link>
+            </>
+          ) : null}
           <Link
             href="/customer/vistos"
             className="flex items-center gap-3 px-3 py-3 hover:bg-sand rounded-xl transition-colors text-ink/80 hover:text-ink"

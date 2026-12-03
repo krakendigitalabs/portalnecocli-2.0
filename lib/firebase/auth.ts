@@ -2,6 +2,7 @@ import "client-only";
 import {
   type Auth,
   GoogleAuthProvider,
+  getAdditionalUserInfo,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -53,7 +54,10 @@ export async function signInWithGoogle() {
 
   await persistServerSession(auth, credentials.user);
 
-  return credentials;
+  return {
+    credentials,
+    isNewUser: getAdditionalUserInfo(credentials)?.isNewUser ?? false,
+  };
 }
 
 export async function sendPasswordReset(email: string) {

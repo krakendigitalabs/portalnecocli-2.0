@@ -16,6 +16,7 @@ const userRoles: UserRole[] = [
   "business",
   "operator",
   "driver",
+  "fleet_owner",
   "customer",
 ];
 const businessServiceTypes: BusinessServiceType[] = [

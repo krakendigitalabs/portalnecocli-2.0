@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerAuthSession } from "@/lib/auth/server";
 import { getFirebaseAdminApp, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import { areDocumentPathsOwned } from "@/lib/fleet/fleet-service";
+import { sendAccountCreatedEmails } from "@/lib/notifications/account-emails";
 import { enforceRateLimit, rateLimitPolicies } from "@/lib/security/rate-limit";
 import { companyRegistrationSchema } from "@/lib/validations/mobility.schema";
 
@@ -87,6 +88,12 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
+
+    await sendAccountCreatedEmails({
+      email: data.email,
+      name: data.representative_name,
+      type: "Empresa",
+    });
 
     return NextResponse.json({
       success: true,
