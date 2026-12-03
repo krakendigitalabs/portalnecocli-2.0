@@ -2,22 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  MapContainer,
-  Marker,
-  Circle,
-  Polyline,
-  Popup,
-  TileLayer,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+  ArrowRight,
+  CarFront,
+  LocateFixed,
+  MapPin,
+  Package,
+  Search,
+  Truck,
+} from "lucide-react";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { SurfaceCard } from "@/components/ui/surface-card";
+import { Circle, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { createRideAction } from "@/lib/rides/ride-actions";
-import { calculateDistanceKm, resolveBaseFare } from "@/lib/rides/ride-service";
+import { calculateDistanceKm } from "@/lib/rides/ride-service";
 import {
   calculateDynamicOffers,
   isWithinCoverage,
@@ -26,9 +24,7 @@ import {
 } from "@/lib/rides/dynamic-offers";
 import {
   CONTRACT_MODEL_LABELS,
-  MAX_RENTAL_HOURS,
   VEHICLE_CATEGORIES,
-  VEHICLE_CATEGORY_IDS,
   type VehicleCategoryId,
 } from "@/types/mobility";
 
@@ -36,107 +32,83 @@ export interface RideMapProps {
   userName: string;
   userPhone: string;
   initialVehicle?: VehicleCategoryId;
-  /** Destino del tarifario oficial (ej. "mirador") para estimar sin marcar el mapa. */
   initialDestination?: string;
 }
 
-interface Coords {
-  lat: number;
-  lng: number;
-}
+type Coords = { lat: number; lng: number };
+type SearchResult = { lat: number; lng: number; label: string };
+type PaymentMethod = "cash" | "nequi" | "daviplata";
 
 const NECOCLI_CENTER: Coords = { lat: 8.4239, lng: -76.7828 };
 
 function createPinIcon(bgColor: string, emoji: string) {
   return L.divIcon({
     className: "custom-ride-pin",
-    html: `
-      <div style="
-        width: 34px;
-        height: 34px;
-        border-radius: 9999px 9999px 9999px 0;
-        background: ${bgColor};
-        transform: rotate(-45deg);
-        border: 3px solid #ffffff;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.28);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      ">
-        <span style="transform: rotate(45deg); font-size: 15px; line-height: 1;">${emoji}</span>
-      </div>
-    `,
+    html: `<div style="width:34px;height:34px;border-radius:9999px 9999px 9999px 0;background:${bgColor};transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:15px">${emoji}</span></div>`,
     iconSize: [34, 34],
     iconAnchor: [17, 34],
     popupAnchor: [0, -34],
   });
 }
 
-const originIcon = createPinIcon("#16a34a", "📍");
-const destinationIcon = createPinIcon("#dc2626", "🏁");
+const originIcon = createPinIcon("#c8ff00", "●");
+const destinationIcon = createPinIcon("#ef4444", "●");
 
 async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);
-
   try {
-    const res = await fetch(
+    const response = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=es`,
       { signal: controller.signal },
     );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const data = await res.json();
-    if (data?.address) {
-      const road = data.address.road || data.address.pedestrian || "";
-      const neighbourhood =
-        data.address.neighbourhood ||
-        data.address.suburb ||
-        data.address.village ||
-        data.address.town ||
-        "Necoclí";
-      const address = road ? `${road}, ${neighbourhood}` : neighbourhood;
-      return `${address} - GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    }
-  } catch (err) {
-    console.warn("[RideMap] Geocoding omitido, usando coordenadas:", err);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const road = data?.address?.road || data?.address?.pedestrian || "";
+    const place =
+      data?.address?.neighbourhood ||
+      data?.address?.suburb ||
+      data?.address?.village ||
+      data?.address?.town ||
+      "Necoclí";
+    return `${road ? `${road}, ` : ""}${place} - GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  } catch (error: unknown) {
+    console.warn("[TransPortal] Geocodificación omitida:", error);
+    return `Necoclí - GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   } finally {
     clearTimeout(timeout);
   }
-
-  return `Necoclí - GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
-function MapClickHandler({ onSelectDestination }: { onSelectDestination: (pos: Coords) => void }) {
+function MapClickHandler({ enabled, onSelect }: { enabled: boolean; onSelect: (coords: Coords) => void }) {
   useMapEvents({
-    click(e) {
-      onSelectDestination({ lat: e.latlng.lat, lng: e.latlng.lng });
+    click(event) {
+      if (enabled) onSelect({ lat: event.latlng.lat, lng: event.latlng.lng });
     },
   });
   return null;
 }
 
-function RecenterButton({ target, onLocate }: { target: Coords; onLocate: () => void }) {
+function LocateButton({ target, onLocate }: { target: Coords; onLocate: () => void }) {
   const map = useMap();
-  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (btnRef.current) {
-      L.DomEvent.disableClickPropagation(btnRef.current);
-    }
+    if (buttonRef.current) L.DomEvent.disableClickPropagation(buttonRef.current);
   }, []);
 
   return (
     <button
-      ref={btnRef}
+      ref={buttonRef}
       type="button"
+      aria-label="Mi ubicación"
       onClick={() => {
         onLocate();
         map.flyTo([target.lat, target.lng], 16, { duration: 0.6 });
       }}
-      className="absolute bottom-4 right-4 z-[1000] bg-white/95 hover:bg-white text-ink text-xs font-bold px-3 py-2 rounded-full shadow-md border border-ink/10 transition-colors cursor-pointer"
+      className="absolute bottom-4 right-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[#121316] text-[#c8ff00] shadow-xl ring-1 ring-white/20 transition hover:bg-[#1c1e22]"
     >
-      📍 Mi ubicación
+      <LocateFixed className="h-5 w-5" />
     </button>
   );
 }
@@ -149,58 +121,54 @@ export default function RideMapClient({
 }: RideMapProps) {
   const router = useRouter();
   const [origin, setOrigin] = useState<Coords | null>(null);
-  const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
   const [destination, setDestination] = useState<Coords | null>(null);
+  const [originQuery, setOriginQuery] = useState("Necoclí centro");
+  const [destinationQuery, setDestinationQuery] = useState("");
+  const [originLabel, setOriginLabel] = useState("Necoclí centro");
+  const [destinationName, setDestinationName] = useState("");
+  const [originResults, setOriginResults] = useState<SearchResult[]>([]);
+  const [destinationResults, setDestinationResults] = useState<SearchResult[]>([]);
+  const [searchingPlace, setSearchingPlace] = useState<"origin" | "destination" | null>(null);
+  const [mapTarget, setMapTarget] = useState<"origin" | "destination" | null>(null);
+  const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
   const [notes, setNotes] = useState("");
   const [phoneInput, setPhoneInput] = useState(userPhone || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [vehicle, setVehicle] = useState<VehicleCategoryId>(initialVehicle);
   const [passengers, setPassengers] = useState(1);
-  const [rentalHours, setRentalHours] = useState(1);
   const [leaseAccepted, setLeaseAccepted] = useState(false);
   const [gpsAttempt, setGpsAttempt] = useState(0);
-  const [destinationName, setDestinationName] = useState("");
-  const [destinationQuery, setDestinationQuery] = useState("");
-  const [searchingDestination, setSearchingDestination] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [customOffer, setCustomOffer] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: gpsAttempt re-ejecuta la geolocalización al reintentar
   useEffect(() => {
     let cancelled = false;
-
-    const applyFallback = () => {
-      if (cancelled) return;
-      setOrigin(NECOCLI_CENTER);
-      setUsedFallbackOrigin(true);
+    const fallback = () => {
+      if (!cancelled) {
+        setOrigin(NECOCLI_CENTER);
+        setOriginLabel("Necoclí centro");
+        setOriginQuery("Necoclí centro");
+        setUsedFallbackOrigin(true);
+      }
     };
-
     if (!("geolocation" in navigator)) {
-      applyFallback();
+      fallback();
       return;
     }
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (cancelled) return;
-        setOrigin({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+        const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setOrigin(coords);
+        setOriginLabel("Mi ubicación actual");
+        setOriginQuery("Mi ubicación actual");
         setUsedFallbackOrigin(false);
       },
-      (geoErr) => {
-        console.warn("[RideMap] Error obteniendo GPS:", geoErr.message);
-        applyFallback();
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 8000,
-        maximumAge: 30000,
-      },
+      () => fallback(),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 },
     );
-
     return () => {
       cancelled = true;
     };
@@ -208,28 +176,30 @@ export default function RideMapClient({
 
   const originEventHandlers = useMemo<L.LeafletEventHandlerFnMap>(
     () => ({
-      dragend(e) {
-        const marker = e.target as L.Marker;
-        const pos = marker.getLatLng();
-        setOrigin({ lat: pos.lat, lng: pos.lng });
+      dragend(event) {
+        const marker = event.target as L.Marker;
+        const coords = marker.getLatLng();
+        setOrigin({ lat: coords.lat, lng: coords.lng });
+        setOriginLabel("Punto de recogida ajustado");
+        setOriginQuery("Punto de recogida ajustado");
         setUsedFallbackOrigin(false);
       },
     }),
     [],
   );
 
-  async function searchDestination(event: React.FormEvent) {
-    event.preventDefault();
-    const query = destinationQuery.trim();
+  async function searchPlace(kind: "origin" | "destination") {
+    const query = (kind === "origin" ? originQuery : destinationQuery).trim();
     if (!query) return;
-    setSearchingDestination(true);
+    setSearchingPlace(kind);
+    setError("");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
       const params = new URLSearchParams({
         format: "jsonv2",
         q: `${query}, Urabá, Antioquia, Colombia`,
-        limit: "1",
+        limit: "5",
         countrycodes: "co",
         viewbox: "-77.2,9.2,-76.2,7.7",
         bounded: "1",
@@ -237,65 +207,63 @@ export default function RideMapClient({
       const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
         signal: controller.signal,
       });
-      clearTimeout(timeout);
-      if (!response.ok) throw new Error("No se pudo buscar el destino.");
-      const results = (await response.json()) as Array<{ lat: string; lon: string; display_name: string }>;
-      const result = results[0];
-      if (!result) throw new Error("No encontramos ese destino dentro de Urabá.");
-      setDestination({ lat: Number(result.lat), lng: Number(result.lon) });
-      setDestinationName(result.display_name.split(",").slice(0, 2).join(", "));
+      if (!response.ok) throw new Error("No se pudo buscar el lugar.");
+      const results = (await response.json()) as Array<{
+        lat: string;
+        lon: string;
+        display_name: string;
+      }>;
+      const parsed = results.map((result) => ({
+        lat: Number(result.lat),
+        lng: Number(result.lon),
+        label: result.display_name.split(",").slice(0, 3).join(", "),
+      }));
+      if (kind === "origin") setOriginResults(parsed);
+      else setDestinationResults(parsed);
     } catch (searchError: unknown) {
-      setError(searchError instanceof Error ? searchError.message : "No se pudo buscar el destino.");
+      setError(searchError instanceof Error ? searchError.message : "No se pudo buscar el lugar.");
     } finally {
-      setSearchingDestination(false);
+      clearTimeout(timeout);
+      setSearchingPlace(null);
     }
+  }
+
+  function choosePlace(kind: "origin" | "destination", result: SearchResult) {
+    if (kind === "origin") {
+      setOrigin({ lat: result.lat, lng: result.lng });
+      setOriginLabel(result.label);
+      setOriginQuery(result.label);
+      setOriginResults([]);
+    } else {
+      setDestination({ lat: result.lat, lng: result.lng });
+      setDestinationName(result.label);
+      setDestinationQuery(result.label);
+      setDestinationResults([]);
+    }
+    setMapTarget(null);
   }
 
   function selectQuickDestination(area: (typeof URABA_COVERAGE)[number]) {
     setDestination(area.center);
     setDestinationName(area.name);
     setDestinationQuery(area.name);
+    setDestinationResults([]);
   }
 
   if (!origin) {
-    return (
-      <div className="space-y-6">
-        <div className="flex h-[450px] items-center justify-center rounded-3xl bg-ink/5 animate-pulse">
-          <p className="text-ink/40 font-bold uppercase tracking-widest text-xs">
-            Obteniendo tu ubicación...
-          </p>
-        </div>
-        <div className="h-[190px] rounded-[24px] bg-ink/5 animate-pulse" />
-      </div>
-    );
+    return <div className="flex min-h-[420px] items-center justify-center bg-[#121316] text-xs font-black uppercase tracking-widest text-white/40">Obteniendo tu ubicación...</div>;
   }
 
   const category = VEHICLE_CATEGORIES[vehicle];
-  const isRental = category.group === "micromovilidad";
-  const hasDestination = isRental || Boolean(destination) || Boolean(initialDestination);
+  const hasDestination = category.group === "micromovilidad" || Boolean(destination) || Boolean(initialDestination);
   const distance = destination ? calculateDistanceKm(origin, destination) : 0;
   const offers = destination
-    ? calculateDynamicOffers({
-        origin,
-        destination,
-        distanceKm: distance,
-        destinationName,
-      })
+    ? calculateDynamicOffers({ origin, destination, distanceKm: distance, destinationName })
     : [];
-  const selectedOffer =
-    offers.find((offer) => offer.id === selectedOfferId) ?? offers[0] ?? null;
+  const selectedOffer = offers.find((offer) => offer.id === selectedOfferId) ?? offers[0] ?? null;
   const withinCoverage = destination
     ? isWithinCoverage(destination.lat, destination.lng)
     : isWithinCoverage(origin.lat, origin.lng);
-  const estimatedFare = hasDestination
-    ? resolveBaseFare({
-        destination: initialDestination ?? "",
-        vehicleType: vehicle,
-        rentalHours,
-        originCoords: origin,
-        destinationCoords: destination ?? undefined,
-      }).basePrice
-    : 0;
   const cleanPhone = phoneInput.replace(/\D/g, "");
 
   function handleSelectVehicle(next: VehicleCategoryId) {
@@ -304,13 +272,13 @@ export default function RideMapClient({
   }
 
   async function handleRequestRide() {
-    if (!origin || !hasDestination || loading) return;
-
+    if (loading || !hasDestination) return;
+    const currentOrigin = origin;
+    if (!currentOrigin) return;
     if (cleanPhone.length < 7) {
-      setError("Ingresa un número de celular válido para que el conductor pueda contactarte.");
+      setError("Ingresa un número de celular válido.");
       return;
     }
-
     if (!leaseAccepted) {
       setError("Debes aceptar el contrato digital para continuar.");
       return;
@@ -319,397 +287,217 @@ export default function RideMapClient({
       setError("Este destino está fuera del área operativa de TransPortal Necoclí.");
       return;
     }
-    const offerPrice = selectedOffer
-      ? Number(customOffer || selectedOffer.suggestedFare)
-      : null;
+    const offerPrice = selectedOffer ? Number(customOffer || selectedOffer.suggestedFare) : null;
     if (
       selectedOffer &&
-      offerPrice !== null &&
-      (!Number.isInteger(offerPrice) ||
+      (offerPrice === null ||
+        !Number.isInteger(offerPrice) ||
         offerPrice < selectedOffer.minOffer ||
         offerPrice > selectedOffer.maxOffer)
     ) {
-      setError(
-        `Ajusta tu oferta entre $${selectedOffer.minOffer.toLocaleString("es-CO")} y $${selectedOffer.maxOffer.toLocaleString("es-CO")}.`,
-      );
+      setError(`Ajusta tu oferta entre $${selectedOffer.minOffer.toLocaleString("es-CO")} y $${selectedOffer.maxOffer.toLocaleString("es-CO")}.`);
       return;
     }
-
     setLoading(true);
     setError("");
-
     try {
-      const originAddress = await getAddressFromCoords(origin.lat, origin.lng);
-      const destAddress = destination
+      const originAddress = await getAddressFromCoords(currentOrigin.lat, currentOrigin.lng);
+      const destinationAddress = destination
         ? await getAddressFromCoords(destination.lat, destination.lng)
-        : isRental
-          ? "Alquiler en Necoclí"
-          : (initialDestination ?? "Necoclí");
-
-      const res = await createRideAction({
+        : initialDestination ?? "Necoclí";
+      const response = await createRideAction({
         clientName: userName,
         clientPhone: cleanPhone,
         origin: originAddress,
-        destination: destAddress,
+        destination: destinationAddress,
         vehicleType: vehicle,
         passengerCount: passengers,
         source: "web_form",
-        leaseAccepted,
-        ...(isRental ? { rentalHours } : {}),
-        originCoords: origin,
+        leaseAccepted: true,
+        originCoords: currentOrigin,
         ...(destination ? { destinationCoords: destination } : {}),
         ...(offerPrice !== null ? { offerPrice } : {}),
+        paymentMethod,
         notes: notes.trim(),
       });
-
-      if (res.success) {
-        router.push(`/customer/viajes/${res.id}`);
-      } else {
-        setError(res.error || "Error al solicitar la carrera.");
+      if (response.success) router.push(`/customer/viajes/${response.id}`);
+      else {
+        setError(response.error);
         setLoading(false);
       }
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Ocurrió un error inesperado al solicitar el viaje.";
-      setError(message);
+    } catch (requestError: unknown) {
+      setError(requestError instanceof Error ? requestError.message : "No se pudo crear la solicitud.");
       setLoading(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="h-[450px] w-full rounded-3xl overflow-hidden shadow-inner relative z-0 border-4 border-white">
-        <form
-          onSubmit={searchDestination}
-          className="absolute left-4 right-4 top-4 z-[1000] flex gap-2 rounded-2xl bg-white/95 p-2 shadow-lg backdrop-blur"
-        >
-          <input
-            value={destinationQuery}
-            onChange={(event) => setDestinationQuery(event.target.value)}
-            placeholder="¿A dónde vamos?"
-            aria-label="Destino"
-            className="min-w-0 flex-1 rounded-xl border border-ink/10 px-3 py-2 text-sm text-ink outline-none focus:border-teal"
-          />
-          <Button type="submit" size="md" disabled={searchingDestination}>
-            {searchingDestination ? "..." : "Buscar"}
-          </Button>
-        </form>
-        <MapContainer
-          center={[origin.lat, origin.lng]}
-          zoom={15}
-          style={{ height: "100%", width: "100%" }}
-        >
+    <div className="min-h-screen overflow-hidden bg-[#121316] text-white">
+      <div className="relative h-[52vh] min-h-[360px] max-h-[560px] w-full">
+        <MapContainer center={[origin.lat, origin.lng]} zoom={15} zoomControl={false} style={{ height: "100%", width: "100%" }}>
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
+            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
           />
-
-          <MapClickHandler onSelectDestination={setDestination} />
+          <MapClickHandler
+            enabled={mapTarget !== null}
+            onSelect={(coords) => {
+              if (mapTarget === "origin") {
+                setOrigin(coords);
+                setOriginLabel("Punto marcado en el mapa");
+                setOriginQuery("Punto marcado en el mapa");
+              } else {
+                setDestination(coords);
+                setDestinationName("Punto marcado en el mapa");
+                setDestinationQuery("Punto marcado en el mapa");
+              }
+              setMapTarget(null);
+            }}
+          />
           {URABA_COVERAGE.map((area) => (
             <Circle
               key={area.name}
               center={[area.center.lat, area.center.lng]}
               radius={area.radiusKm * 1000}
-              pathOptions={{ color: area.color, fillColor: area.color, fillOpacity: 0.08, weight: 1 }}
+              pathOptions={{ color: area.color, fillColor: area.color, fillOpacity: 0.1, weight: 1 }}
             >
-              <Popup>{area.name}: zona de cobertura TransPortal</Popup>
+              <Popup>{area.name}: cobertura TransPortal Necoclí</Popup>
             </Circle>
           ))}
-
-          <Marker
-            position={[origin.lat, origin.lng]}
-            icon={originIcon}
-            draggable
-            eventHandlers={originEventHandlers}
-          >
-            <Popup>Tu punto de recogida (puedes arrastrarlo)</Popup>
+          <Marker position={[origin.lat, origin.lng]} icon={originIcon} draggable eventHandlers={originEventHandlers}>
+            <Popup>Punto de recogida. Arrástralo para ajustar.</Popup>
           </Marker>
-
           {destination && (
             <>
               <Marker position={[destination.lat, destination.lng]} icon={destinationIcon}>
-                <Popup>Destino marcado</Popup>
+                <Popup>Destino</Popup>
               </Marker>
-              <Polyline
-                positions={[
-                  [origin.lat, origin.lng],
-                  [destination.lat, destination.lng],
-                ]}
-                pathOptions={{ color: "#0d9488", weight: 4, dashArray: "8, 8", opacity: 0.85 }}
-              />
+              <Polyline positions={[[origin.lat, origin.lng], [destination.lat, destination.lng]]} pathOptions={{ color: "#c8ff00", weight: 4, opacity: 0.95 }} />
             </>
           )}
-
-          <RecenterButton target={origin} onLocate={() => setGpsAttempt((attempt) => attempt + 1)} />
+          <LocateButton target={origin} onLocate={() => setGpsAttempt((attempt) => attempt + 1)} />
         </MapContainer>
-
-        {/* Instrucción superior */}
-        <div className="absolute bottom-4 left-4 right-4 z-[1000] bg-white/95 backdrop-blur px-4 py-2 rounded-full shadow-lg border border-ink/10 pointer-events-none text-center">
-          <p className="text-xs font-bold text-ink text-center">
-            {usedFallbackOrigin
-              ? "⚠️ GPS no detectado: arrastra el pin verde a tu ubicación"
-              : destination
-                ? "✅ Destino marcado (toca otro punto si deseas cambiarlo)"
-                : "👆 Toca el mapa para marcar tu destino"}
-          </p>
+        <div className="absolute left-4 right-20 top-4 z-[1000] rounded-2xl bg-[#121316]/95 px-4 py-3 shadow-xl ring-1 ring-white/10">
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#c8ff00]">Punto de recogida</p>
+          <p className="truncate text-sm font-bold text-white">{originLabel}</p>
+          {usedFallbackOrigin && <p className="mt-1 text-[10px] text-white/55">GPS no disponible · Necoclí centro</p>}
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {URABA_COVERAGE.map((area) => (
-          <button
-            key={area.name}
-            type="button"
-            onClick={() => selectQuickDestination(area)}
-            className="rounded-full border border-ink/10 bg-white px-3 py-2 text-xs font-bold text-ink/70 hover:border-teal hover:text-teal"
-          >
-            {area.name}
-          </button>
-        ))}
-      </div>
-
-      {destination && (
-        <SurfaceCard className="rounded-[24px] border border-teal/15 bg-white p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-teal">Ofertas disponibles</p>
-              <p className="text-sm text-ink/60">{destinationName || "Destino seleccionado"} · {distance.toFixed(1)} km</p>
-            </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${withinCoverage ? "bg-teal/10 text-teal" : "bg-red-50 text-red-600"}`}>
-              {withinCoverage ? "Dentro de cobertura" : "Fuera de cobertura"}
-            </span>
+        {mapTarget && (
+          <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-2xl bg-[#c8ff00] px-4 py-3 text-center text-xs font-black text-black">
+            Toca el mapa para marcar {mapTarget === "origin" ? "el origen" : "el destino"}
           </div>
-          {!withinCoverage && (
-            <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-              Este punto está fuera del área de trabajo de Necoclí, Arboletes, Turbo y Apartadó.
-            </p>
-          )}
-          <div className="grid gap-3 md:grid-cols-2">
-            {offers.map((offer: DynamicOffer) => (
-              <button
-                key={offer.id}
-                type="button"
-                onClick={() => {
-                  setSelectedOfferId(offer.id);
-                  setVehicle(offer.vehicleType as VehicleCategoryId);
-                  setCustomOffer(String(offer.suggestedFare));
-                }}
-                className={`rounded-2xl border p-4 text-left transition ${
-                  selectedOffer?.id === offer.id ? "border-teal bg-teal/5" : "border-ink/10 bg-white hover:border-teal/40"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-bold text-ink">{offer.label}</span>
-                  <span className="text-xs font-bold text-teal">{offer.etaMinutes} min</span>
-                </div>
-                <p className="mt-1 text-xs text-ink/55">{offer.fareBand} · Demanda {offer.demandLevel}</p>
-                <p className="mt-3 text-xl font-black text-coral">${offer.suggestedFare.toLocaleString("es-CO")}</p>
-                <p className="text-xs text-ink/55">Contraoferta: ${offer.minOffer.toLocaleString("es-CO")} – ${offer.maxOffer.toLocaleString("es-CO")}</p>
-              </button>
-            ))}
-          </div>
-          {selectedOffer && (
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-              <label htmlFor="custom-offer" className="flex-1 text-xs font-bold uppercase tracking-wider text-ink/60">
-                Tu oferta (COP)
-                <input
-                  id="custom-offer"
-                  type="number"
-                  min={selectedOffer.minOffer}
-                  max={selectedOffer.maxOffer}
-                  step={100}
-                  value={customOffer || selectedOffer.suggestedFare}
-                  onChange={(event) => setCustomOffer(event.target.value)}
-                  className="mt-2 w-full rounded-xl border border-ink/10 px-3 py-3 text-sm text-ink"
-                />
-              </label>
-              <p className="rounded-xl bg-sand px-4 py-3 text-xs text-ink/60">
-                Acepta la sugerida o ajusta dentro del rango seguro.
-              </p>
-            </div>
-          )}
-        </SurfaceCard>
-      )}
-
-      <SurfaceCard className="p-6 rounded-[24px]">
-        {usedFallbackOrigin && (
-          <button
-            type="button"
-            onClick={() => setGpsAttempt((n) => n + 1)}
-            className="mb-4 text-xs font-bold text-teal underline"
-          >
-            Reintentar GPS
-          </button>
         )}
+      </div>
 
-        <div className="mb-6">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/60">
-            Tipo de vehículo
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {VEHICLE_CATEGORY_IDS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={id === vehicle}
-                onClick={() => handleSelectVehicle(id)}
-                className={`rounded-xl border px-3 py-3 text-left text-xs font-bold transition-all ${
-                  id === vehicle
-                    ? "border-teal bg-teal/10 text-ink"
-                    : "border-ink/10 bg-white text-ink/70 hover:border-teal/40"
-                }`}
-              >
-                {VEHICLE_CATEGORIES[id].label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-ink/50">{category.description}</p>
-        </div>
-
-        <div className="space-y-4 mb-6">
-          {category.suggestedCapacity > 1 && (
-            <div>
-              <label
-                htmlFor="ride-passengers"
-                className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
-              >
-                Pasajeros (máx. {category.suggestedCapacity})
-              </label>
-              <input
-                id="ride-passengers"
-                type="number"
-                min={1}
-                max={category.suggestedCapacity}
-                value={passengers}
-                onChange={(e) =>
-                  setPassengers(
-                    Math.min(category.suggestedCapacity, Math.max(1, Number(e.target.value) || 1)),
-                  )
-                }
-                className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30"
-              />
-            </div>
-          )}
-
-          {isRental && (
-            <div>
-              <label
-                htmlFor="ride-hours"
-                className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
-              >
-                Horas de alquiler (máx. {MAX_RENTAL_HOURS})
-              </label>
-              <input
-                id="ride-hours"
-                type="number"
-                min={1}
-                max={MAX_RENTAL_HOURS}
-                value={rentalHours}
-                onChange={(e) =>
-                  setRentalHours(
-                    Math.min(
-                      MAX_RENTAL_HOURS,
-                      Math.max(1, Math.round(Number(e.target.value)) || 1),
-                    ),
-                  )
-                }
-                className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30"
-              />
-            </div>
-          )}
-
-          {!userPhone && (
-            <div>
-              <label
-                htmlFor="ride-phone"
-                className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
-              >
-                Tu celular de contacto *
-              </label>
-              <input
-                id="ride-phone"
-                type="tel"
-                inputMode="tel"
-                placeholder="Ej: 3001234567"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30 transition-all placeholder:text-ink/30"
-              />
-            </div>
-          )}
+      <section className="relative -mt-5 rounded-t-[32px] bg-[#121316] px-4 pb-8 pt-5 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] sm:px-6">
+        <div className="mx-auto max-w-lg space-y-6">
+          <div className="mx-auto h-1 w-12 rounded-full bg-white/20" />
+          <button type="button" onClick={() => setMapTarget("destination")} className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-4 text-left ring-1 ring-white/10">
+            <Search className="h-5 w-5 text-[#c8ff00]" />
+            <span className="flex-1 text-base font-black">¿A dónde y por cuánto?</span>
+            <ArrowRight className="h-5 w-5 text-white/45" />
+          </button>
 
           <div>
-            <label
-              htmlFor="ride-notes"
-              className="block text-xs font-bold text-ink/60 uppercase tracking-wider mb-2"
-            >
-              Detalles de ubicación (Opcional)
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Inicio rápido</p>
+              <span className="text-[10px] font-bold text-[#c8ff00]">TransPortal Necoclí</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { title: "Viajes en ciudad", subtitle: "Moto Taxi · Motocarro · Carro", icon: CarFront, vehicle: "motocarro" as VehicleCategoryId },
+                { title: "Ciudad a Ciudad", subtitle: "Arboletes · Turbo · Apartadó", icon: MapPin, vehicle: "carro_turismo" as VehicleCategoryId },
+                { title: "Entregas", subtitle: "Paquetes en Urabá", icon: Package, vehicle: "moto" as VehicleCategoryId },
+                { title: "Flete / Carga", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
+              ].map(({ title, subtitle, icon: Icon, vehicle: nextVehicle }) => (
+                <button key={title} type="button" onClick={() => handleSelectVehicle(nextVehicle)} className="rounded-2xl bg-[#1c1e22] p-4 text-left ring-1 ring-white/10 transition hover:ring-[#c8ff00]/60">
+                  <Icon className="mb-5 h-5 w-5 text-[#c8ff00]" />
+                  <p className="text-sm font-black text-white">{title}</p>
+                  <p className="mt-1 text-[10px] leading-4 text-white/50">{subtitle}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Origen y destino</p>
+            <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
+              <div className="flex items-center gap-3">
+                <span className="h-3 w-3 rounded-full bg-[#c8ff00] shadow-[0_0_12px_#c8ff00]" />
+                <input value={originQuery} onChange={(event) => setOriginQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("origin")} placeholder="Lugar de recogida (Origen)" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
+                <button type="button" onClick={() => void searchPlace("origin")} className="text-white/60 hover:text-[#c8ff00]" aria-label="Buscar origen">
+                  {searchingPlace === "origin" ? "…" : <Search className="h-4 w-4" />}
+                </button>
+              </div>
+              {originResults.map((result) => (
+                <button key={`${result.lat}-${result.lng}`} type="button" onClick={() => choosePlace("origin", result)} className="mt-1 block w-full truncate rounded-lg px-2 py-2 text-left text-xs text-white/75 hover:bg-white/10">{result.label}</button>
+              ))}
+              <button type="button" onClick={() => setMapTarget("origin")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#c8ff00]"><MapPin className="h-3 w-3" /> Elegir en el mapa</button>
+            </div>
+            <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
+              <div className="flex items-center gap-3">
+                <span className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
+                <input value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
+                <button type="button" onClick={() => void searchPlace("destination")} className="text-white/60 hover:text-[#c8ff00]" aria-label="Buscar destino">
+                  {searchingPlace === "destination" ? "…" : <Search className="h-4 w-4" />}
+                </button>
+              </div>
+              {destinationResults.map((result) => (
+                <button key={`${result.lat}-${result.lng}`} type="button" onClick={() => choosePlace("destination", result)} className="mt-1 block w-full truncate rounded-lg px-2 py-2 text-left text-xs text-white/75 hover:bg-white/10">{result.label}</button>
+              ))}
+              <button type="button" onClick={() => setMapTarget("destination")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#c8ff00]"><MapPin className="h-3 w-3" /> Elegir en el mapa</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {URABA_COVERAGE.map((area) => (
+                <button key={area.name} type="button" onClick={() => selectQuickDestination(area)} className="rounded-full bg-[#1c1e22] px-3 py-2 text-[11px] font-bold text-white/65 ring-1 ring-white/10 hover:text-[#c8ff00]">{area.name}</button>
+              ))}
+            </div>
+          </div>
+
+          {destination && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Oferta y confirmación</p>
+                <span className={`rounded-full px-3 py-1 text-[10px] font-black ${withinCoverage ? "bg-[#c8ff00] text-black" : "bg-red-500 text-white"}`}>{withinCoverage ? "Cobertura activa" : "Fuera de cobertura"}</span>
+              </div>
+              {offers.map((offer: DynamicOffer) => (
+                <button key={offer.id} type="button" onClick={() => { setSelectedOfferId(offer.id); setVehicle(offer.vehicleType as VehicleCategoryId); setCustomOffer(String(offer.suggestedFare)); }} className={`w-full rounded-2xl p-4 text-left ring-1 transition ${selectedOffer?.id === offer.id ? "bg-[#c8ff00] text-black ring-[#c8ff00]" : "bg-[#1c1e22] text-white ring-white/10"}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div><p className="font-black">{offer.label}</p><p className={`mt-1 text-[10px] font-bold ${selectedOffer?.id === offer.id ? "text-black/60" : "text-white/50"}`}>ETA {offer.etaMinutes} min · {offer.fareBand} · Demanda {offer.demandLevel}</p></div>
+                    <p className="text-lg font-black">${offer.suggestedFare.toLocaleString("es-CO")}</p>
+                  </div>
+                  <p className={`mt-2 text-[10px] ${selectedOffer?.id === offer.id ? "text-black/60" : "text-white/45"}`}>Contraoferta: ${offer.minOffer.toLocaleString("es-CO")} – ${offer.maxOffer.toLocaleString("es-CO")}</p>
+                </button>
+              ))}
+              {selectedOffer && (
+                <label htmlFor="custom-offer" className="block text-xs font-black uppercase tracking-wider text-white/50">
+                  Tu oferta
+                  <input id="custom-offer" type="number" min={selectedOffer.minOffer} max={selectedOffer.maxOffer} step={100} value={customOffer || selectedOffer.suggestedFare} onChange={(event) => setCustomOffer(event.target.value)} className="mt-2 w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-lg font-black text-white outline-none ring-1 ring-white/10 focus:ring-[#c8ff00]" />
+                </label>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              {([["cash", "Efectivo"], ["nequi", "Nequi"], ["daviplata", "Daviplata"]] as const).map(([value, label]) => (
+                <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex-1 rounded-xl px-3 py-3 text-xs font-black ${paymentMethod === value ? "bg-[#c8ff00] text-black" : "bg-[#1c1e22] text-white/60 ring-1 ring-white/10"}`}>{label}</button>
+              ))}
+            </div>
+            {!userPhone && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#c8ff00]" />}
+            <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#c8ff00]" />
+            <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
+              <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#c8ff00]" />
+              <span>Acepto el contrato digital {CONTRACT_MODEL_LABELS[category.contractModel]} y la comisión del 10% de TransPortal Necoclí.</span>
             </label>
-            <input
-              id="ride-notes"
-              type="text"
-              placeholder="Ej: Casa azul de dos pisos, frente a la tienda..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-ink/10 bg-white/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30 transition-all placeholder:text-ink/30"
-            />
-          </div>
-        </div>
-
-        <label className="mb-6 flex items-start gap-3 rounded-xl border border-ink/10 bg-white/60 p-4 text-xs text-ink/70">
-          <input
-            type="checkbox"
-            checked={leaseAccepted}
-            onChange={(e) => setLeaseAccepted(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-teal"
-          />
-          <span>
-            Acepto el <strong>{CONTRACT_MODEL_LABELS[category.contractModel]}</strong>, la comisión
-            del 10% del portal y que el servicio se presta por el aliado verificado que lo acepte.
-          </span>
-        </label>
-
-        <div className="flex flex-col md:flex-row gap-6 justify-between items-center pt-4 border-t border-ink/5">
-          <div className="space-y-1 text-center md:text-left w-full md:w-auto">
-            <p className="text-[10px] font-bold text-ink/40 uppercase tracking-widest">
-              Resumen Estimado
-            </p>
-            {hasDestination ? (
-              <>
-                {destination && (
-                  <p className="text-lg font-black text-ink">
-                    Distancia aprox.: {distance.toFixed(2)} km
-                  </p>
-                )}
-                <p className="text-3xl font-black text-coral">
-                  ${estimatedFare.toLocaleString("es-CO")}{" "}
-                  <span className="text-sm font-semibold text-coral/60">COP</span>
-                </p>
-              </>
-            ) : (
-              <p className="text-sm font-semibold text-ink/60">
-                Marca tu destino en el mapa para calcular la tarifa.
-              </p>
-            )}
           </div>
 
-          <Button
-            type="button"
-            onClick={handleRequestRide}
-            disabled={!hasDestination || !leaseAccepted || loading}
-            size="lg"
-            className="w-full md:w-auto rounded-full font-bold tracking-wide py-6"
-          >
-            {loading ? "Procesando..." : isRental ? "Solicitar alquiler" : "Solicitar vehículo"}
-          </Button>
+          <button type="button" onClick={handleRequestRide} disabled={!hasDestination || !leaseAccepted || loading || searchingPlace !== null} className="w-full rounded-2xl bg-[#c8ff00] py-4 text-base font-black text-black transition hover:bg-[#d7ff3d] disabled:cursor-not-allowed disabled:opacity-40">
+            {loading ? "Creando solicitud..." : "Crear solicitud"}
+          </button>
+          {error && <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-center text-xs font-bold text-red-300">{error}</p>}
         </div>
-
-        {error && (
-          <p role="alert" className="text-red-500 text-xs text-center mt-4 font-bold">
-            {error}
-          </p>
-        )}
-      </SurfaceCard>
+      </section>
     </div>
   );
 }
