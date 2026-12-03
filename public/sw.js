@@ -1,22 +1,8 @@
-// sw.js - Service Worker Básico para Neco-Dispatch
-self.addEventListener("install", (_event) => {
+// sw.js - Service Worker mínimo para Neco-Dispatch (sin interceptar fetch)
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(request).catch(
-      () => new Response("", { status: 503, statusText: "Service Unavailable" }),
-    ),
-  );
 });

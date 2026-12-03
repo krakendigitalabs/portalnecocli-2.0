@@ -10,6 +10,7 @@ import {
   where,
 } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import type { Ride } from "@/types/ride";
 
@@ -84,40 +85,63 @@ export function useAvailableRides(driverId: string) {
   useEffect(() => {
     const db = getFirebaseDb();
     if (!db) return;
-    const ridesRef = collection(db, "rides");
 
-    // Errores (p. ej. permisos si el conductor no está activo) se silencian para evitar el
-    // overlay rojo de Next.js en desarrollo.
-    const unsubscribeOpen = onSnapshot(
-      query(
-        ridesRef,
-        where("status", "==", "OPEN"),
-        orderBy("created_at", "desc"),
-        limit(OPEN_RIDES_LIMIT),
-      ),
-      (snapshot) => {
-        setOpenRides(snapshot.docs.map(toRide));
+    let unsubscribeOpen: (() => void) | undefined;
+    let unsubscribeMine: (() => void) | undefined;
+
+    const auth = getAuth();
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      unsubscribeOpen?.();
+      unsubscribeMine?.();
+
+      if (!user) {
         setOpenLoaded(true);
-      },
-      (err) => { console.warn("[useAvailableRides] open error:", err); setRidesError(err?.message || "No se pudieron cargar las carreras abiertas."); setOpenLoaded(true); },
-    );
-
-    const unsubscribeMine = onSnapshot(
-      query(
-        ridesRef,
-        where("driver_id", "==", driverId),
-        where("status", "in", ["ACCEPTED", "IN_PROGRESS"]),
-      ),
-      (snapshot) => {
-        setMyRides(snapshot.docs.map(toRide));
         setMyLoaded(true);
-      },
-      (err) => { console.warn("[useAvailableRides] mine error:", err); setMyLoaded(true); },
-    );
+        return;
+      }
+
+      setRidesError(null);
+      const ridesRef = collection(db, "rides");
+
+      unsubscribeOpen = onSnapshot(
+        query(
+          ridesRef,
+          where("status", "==", "OPEN"),
+          orderBy("created_at", "desc"),
+          limit(OPEN_RIDES_LIMIT),
+        ),
+        (snapshot) => {
+          setOpenRides(snapshot.docs.map(toRide));
+          setOpenLoaded(true);
+        },
+        (err) => {
+          console.warn("[useAvailableRides] open error:", err);
+          setRidesError(err?.message || "No se pudieron cargar las carreras abiertas.");
+          setOpenLoaded(true);
+        },
+      );
+
+      unsubscribeMine = onSnapshot(
+        query(
+          ridesRef,
+          where("driver_id", "==", driverId),
+          where("status", "in", ["ACCEPTED", "IN_PROGRESS"]),
+        ),
+        (snapshot) => {
+          setMyRides(snapshot.docs.map(toRide));
+          setMyLoaded(true);
+        },
+        (err) => {
+          console.warn("[useAvailableRides] mine error:", err);
+          setMyLoaded(true);
+        },
+      );
+    });
 
     return () => {
-      unsubscribeOpen();
-      unsubscribeMine();
+      unsubscribeAuth();
+      unsubscribeOpen?.();
+      unsubscribeMine?.();
     };
   }, [driverId]);
 
