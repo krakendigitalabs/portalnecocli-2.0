@@ -1,22 +1,12 @@
 import { getFirestore } from "firebase-admin/firestore";
-import {
-  Activity,
-  ArrowLeft,
-  BadgeCheck,
-  Car,
-  Phone,
-  Settings,
-  ShieldCheck,
-  Star,
-  Wallet,
-} from "lucide-react";
+import { Activity, ArrowLeft, BadgeCheck, Star, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDriverProfile } from "@/data/driverService";
 import { requireAuth } from "@/lib/auth/server";
-
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
+import { DriverProfileEditor } from "./driver-profile-editor";
 import { LogoutButton } from "./logout-button";
 
 export const metadata: Metadata = {
@@ -31,7 +21,6 @@ export default async function DriverProfilePage() {
     redirect("/conductores");
   }
 
-  // Obtenemos los viajes completados para calcular las ventas
   const db = getFirestore(getFirebaseAdminApp());
   const ridesSnapshot = await db
     .collection("rides")
@@ -49,8 +38,6 @@ export default async function DriverProfilePage() {
   });
 
   const totalRides = ridesSnapshot.size;
-
-  // Generamos un avatar usando un placeholder basado en la inicial de su nombre
   const initial = driverProfile.full_name ? driverProfile.full_name.charAt(0).toUpperCase() : "C";
 
   return (
@@ -59,8 +46,8 @@ export default async function DriverProfilePage() {
       <div className="pointer-events-none absolute bottom-24 right-0 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
 
       <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-white/5 bg-[#0D111A]/90 px-4 py-3 backdrop-blur-xl">
-        <Link href="/driver" className="p-2 -ml-2 rounded-full hover:bg-white/10 transition">
-          <ArrowLeft className="w-5 h-5 text-white/70" />
+        <Link href="/driver" className="-ml-2 rounded-full p-2 transition hover:bg-white/10">
+          <ArrowLeft className="h-5 w-5 text-white/70" />
         </Link>
         <h1 className="text-base font-bold text-white">Mi Perfil</h1>
       </header>
@@ -132,66 +119,22 @@ export default async function DriverProfilePage() {
           </div>
 
           <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 bg-black/20 p-3">
-            <span className="text-xs text-white/60 font-semibold">Carreras Completadas</span>
+            <span className="text-xs font-semibold text-white/60">Carreras Completadas</span>
             <span className="rounded-lg bg-white/10 px-3 py-1 text-sm font-bold text-white">
               {totalRides} viajes
             </span>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-white/10 bg-[#151A25] p-5 shadow-lg">
-          <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-white/60">
-            Datos del conductor
-          </h3>
-
-          <div className="flex items-center gap-4 border-b border-white/5 pb-4">
-            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-              <Phone className="w-5 h-5 text-blue-400" />
-            </div>
-            <div>
-              <p className="text-xs text-white/40 uppercase tracking-widest font-bold">Teléfono</p>
-              <p className="font-semibold">{driverProfile.phone_number}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 border-b border-white/5 pb-4">
-            <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center shrink-0">
-              <Car className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <p className="text-xs text-white/40 uppercase tracking-widest font-bold">Vehículo</p>
-              <p className="font-semibold capitalize">{driverProfile.vehicle_type}</p>
-              <p className="text-xs text-white/60 bg-white/5 inline-block px-2 py-0.5 rounded mt-1 font-mono">
-                {driverProfile.vehicle_plate}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-xs text-white/40 uppercase tracking-widest font-bold">
-                Identificación
-              </p>
-              <p className="font-semibold">CC: {driverProfile.identification_number}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-3xl border border-white/10 bg-[#151A25] p-2 shadow-lg">
-          <button
-            type="button"
-            className="w-full rounded-2xl p-4 transition hover:bg-white/5 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <Settings className="w-5 h-5 text-white/60" />
-              <span className="font-medium text-white/90">Ajustes de la cuenta</span>
-            </div>
-            <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
-          </button>
-        </section>
+        <DriverProfileEditor
+          fullName={String(driverProfile.full_name ?? "")}
+          phoneNumber={String(driverProfile.phone_number ?? "")}
+          address={String(driverProfile.address ?? "")}
+          vehicleType={String(driverProfile.vehicle_type ?? "")}
+          vehiclePlate={String(driverProfile.vehicle_plate ?? "")}
+          vehicleDescription={String(driverProfile.vehicle_description ?? "")}
+          identificationNumber={String(driverProfile.identification_number ?? "")}
+        />
 
         <LogoutButton />
       </main>

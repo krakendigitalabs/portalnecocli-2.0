@@ -214,6 +214,8 @@ export default function RideMapClient({
     };
   }, [gpsAttempt]);
 
+  const hasOrigin = Boolean(origin);
+
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
     const map = new maplibregl.Map({
@@ -244,8 +246,8 @@ export default function RideMapClient({
       }
       setMapTarget(null);
     });
-    map.on("load", () => {
-      map.resize();
+    const ensureRouteLayer = () => {
+      if (map.getSource("ride-route")) return;
       map.addSource("ride-route", {
         type: "geojson",
         data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
@@ -256,13 +258,18 @@ export default function RideMapClient({
         source: "ride-route",
         paint: { "line-color": "#D4AF37", "line-width": 5, "line-opacity": 0.95 },
       });
+    };
+    map.on("load", () => {
+      map.resize();
+      ensureRouteLayer();
     });
+    map.on("style.load", ensureRouteLayer);
     mapRef.current = map;
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [hasOrigin]);
 
   useEffect(() => {
     const map = mapRef.current;
