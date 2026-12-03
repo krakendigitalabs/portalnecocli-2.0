@@ -25,7 +25,7 @@ export function DriverDashboardClient({
   /** Presente si el conductor es de flota: el 10% se descuenta de la Billetera Maestra. */
   companyName?: string;
 }) {
-  const { rides: liveRides, loading } = useAvailableRides(driverId);
+  const { rides: liveRides, loading, error: ridesError } = useAvailableRides(driverId);
 
   const [driverName] = useState(initialDriverName || "Conductor Nuevo");
   const [walletBalance, _setWalletBalance] = useState(initialWalletBalance || 0);
@@ -147,6 +147,11 @@ export function DriverDashboardClient({
         )}
 
         {/* Tablero de carreras */}
+        {ridesError && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            Aviso de conexión con carreras: {ridesError}
+          </div>
+        )}
         {initialDriverStatus === "pending_approval" ? (
           <div className="flex flex-col items-center justify-center py-20 text-center bg-[#2A2D35] rounded-3xl p-6 border border-amber-500/30">
             <span className="text-5xl mb-4">⏳</span>
