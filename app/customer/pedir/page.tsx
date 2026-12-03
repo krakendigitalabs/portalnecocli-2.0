@@ -20,7 +20,7 @@ export default async function PedirVehiculoPage({
 
   return (
     <main className="min-h-screen bg-[#121316]">
-      <div className="mx-auto max-w-lg">
+      <div className="mx-auto max-w-2xl">
         <RideMapWrapper
           userName={session.user.displayName || "Turista"}
           userPhone={"No registrado"}
