@@ -51,7 +51,7 @@ function createPinIcon(bgColor: string, emoji: string) {
   });
 }
 
-const originIcon = createPinIcon("#c8ff00", "●");
+const originIcon = createPinIcon("#D4AF37", "●");
 const destinationIcon = createPinIcon("#ef4444", "●");
 
 async function getAddressFromCoords(lat: number, lng: number): Promise<string> {
@@ -106,7 +106,7 @@ function LocateButton({ target, onLocate }: { target: Coords; onLocate: () => vo
         onLocate();
         map.flyTo([target.lat, target.lng], 16, { duration: 0.6 });
       }}
-      className="absolute bottom-4 right-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[#121316] text-[#c8ff00] shadow-xl ring-1 ring-white/20 transition hover:bg-[#1c1e22]"
+      className="absolute bottom-4 right-4 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[#121316] text-[#D4AF37] shadow-xl ring-1 ring-white/20 transition hover:bg-[#1c1e22]"
     >
       <LocateFixed className="h-5 w-5" />
     </button>
@@ -333,11 +333,11 @@ export default function RideMapClient({
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#121316] text-white">
-      <div className="relative h-[52vh] min-h-[360px] max-h-[560px] w-full">
+      <div className="relative z-0 isolate mt-0 h-[52vh] min-h-[360px] max-h-[560px] w-full overflow-hidden map-dark-tiles">
         <MapContainer center={[origin.lat, origin.lng]} zoom={15} zoomControl={false} style={{ height: "100%", width: "100%" }}>
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution="&copy; OpenStreetMap contributors"
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <MapClickHandler
             enabled={mapTarget !== null}
@@ -372,28 +372,33 @@ export default function RideMapClient({
               <Marker position={[destination.lat, destination.lng]} icon={destinationIcon}>
                 <Popup>Destino</Popup>
               </Marker>
-              <Polyline positions={[[origin.lat, origin.lng], [destination.lat, destination.lng]]} pathOptions={{ color: "#c8ff00", weight: 4, opacity: 0.95 }} />
+              <Polyline positions={[[origin.lat, origin.lng], [destination.lat, destination.lng]]} pathOptions={{ color: "#D4AF37", weight: 4, opacity: 0.95 }} />
             </>
           )}
           <LocateButton target={origin} onLocate={() => setGpsAttempt((attempt) => attempt + 1)} />
         </MapContainer>
         <div className="absolute left-4 right-20 top-4 z-[1000] rounded-2xl bg-[#121316]/95 px-4 py-3 shadow-xl ring-1 ring-white/10">
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#c8ff00]">Punto de recogida</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#D4AF37]">Punto de recogida</p>
           <p className="truncate text-sm font-bold text-white">{originLabel}</p>
           {usedFallbackOrigin && <p className="mt-1 text-[10px] text-white/55">GPS no disponible · Necoclí centro</p>}
         </div>
         {mapTarget && (
-          <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-2xl bg-[#c8ff00] px-4 py-3 text-center text-xs font-black text-black">
+          <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-2xl bg-[#D4AF37] px-4 py-3 text-center text-xs font-black text-black">
             Toca el mapa para marcar {mapTarget === "origin" ? "el origen" : "el destino"}
           </div>
         )}
       </div>
+      <style jsx>{`
+        .map-dark-tiles :global(.leaflet-tile-pane) {
+          filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+        }
+      `}</style>
 
-      <section className="relative -mt-5 rounded-t-[32px] bg-[#121316] px-4 pb-8 pt-5 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] sm:px-6">
-        <div className="mx-auto max-w-lg space-y-6">
+      <section className="relative mt-0 rounded-t-[32px] bg-[#121316] px-4 pb-8 pt-5 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] sm:px-6">
+        <div className="mx-auto max-w-2xl space-y-6">
           <div className="mx-auto h-1 w-12 rounded-full bg-white/20" />
           <button type="button" onClick={() => setMapTarget("destination")} className="flex w-full items-center gap-3 rounded-2xl bg-[#1c1e22] px-4 py-4 text-left ring-1 ring-white/10">
-            <Search className="h-5 w-5 text-[#c8ff00]" />
+            <Search className="h-5 w-5 text-[#D4AF37]" />
             <span className="flex-1 text-base font-black">¿A dónde y por cuánto?</span>
             <ArrowRight className="h-5 w-5 text-white/45" />
           </button>
@@ -401,7 +406,7 @@ export default function RideMapClient({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Inicio rápido</p>
-              <span className="text-[10px] font-bold text-[#c8ff00]">TransPortal Necoclí</span>
+              <span className="text-[10px] font-bold text-[#D4AF37]">TransPortal Necoclí</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -410,8 +415,8 @@ export default function RideMapClient({
                 { title: "Entregas", subtitle: "Paquetes en Urabá", icon: Package, vehicle: "moto" as VehicleCategoryId },
                 { title: "Flete / Carga", subtitle: "Carga y mudanzas", icon: Truck, vehicle: "carro_turismo" as VehicleCategoryId },
               ].map(({ title, subtitle, icon: Icon, vehicle: nextVehicle }) => (
-                <button key={title} type="button" onClick={() => handleSelectVehicle(nextVehicle)} className="rounded-2xl bg-[#1c1e22] p-4 text-left ring-1 ring-white/10 transition hover:ring-[#c8ff00]/60">
-                  <Icon className="mb-5 h-5 w-5 text-[#c8ff00]" />
+                <button key={title} type="button" onClick={() => handleSelectVehicle(nextVehicle)} className="rounded-2xl bg-[#1c1e22] p-4 text-left ring-1 ring-white/10 transition hover:ring-[#AA8C2C]">
+                  <Icon className="mb-5 h-5 w-5 text-[#D4AF37]" />
                   <p className="text-sm font-black text-white">{title}</p>
                   <p className="mt-1 text-[10px] leading-4 text-white/50">{subtitle}</p>
                 </button>
@@ -423,33 +428,33 @@ export default function RideMapClient({
             <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Origen y destino</p>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
-                <span className="h-3 w-3 rounded-full bg-[#c8ff00] shadow-[0_0_12px_#c8ff00]" />
+                <span className="h-3 w-3 rounded-full bg-[#D4AF37] shadow-[0_0_12px_#D4AF37]" />
                 <input value={originQuery} onChange={(event) => setOriginQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("origin")} placeholder="Lugar de recogida (Origen)" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
-                <button type="button" onClick={() => void searchPlace("origin")} className="text-white/60 hover:text-[#c8ff00]" aria-label="Buscar origen">
+                <button type="button" onClick={() => void searchPlace("origin")} className="text-white/60 hover:text-[#F3E5AB]" aria-label="Buscar origen">
                   {searchingPlace === "origin" ? "…" : <Search className="h-4 w-4" />}
                 </button>
               </div>
               {originResults.map((result) => (
                 <button key={`${result.lat}-${result.lng}`} type="button" onClick={() => choosePlace("origin", result)} className="mt-1 block w-full truncate rounded-lg px-2 py-2 text-left text-xs text-white/75 hover:bg-white/10">{result.label}</button>
               ))}
-              <button type="button" onClick={() => setMapTarget("origin")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#c8ff00]"><MapPin className="h-3 w-3" /> Elegir en el mapa</button>
+              <button type="button" onClick={() => setMapTarget("origin")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#D4AF37]"><MapPin className="h-3 w-3" /> ELEGIR EN EL MAPA</button>
             </div>
             <div className="rounded-2xl bg-[#1c1e22] p-3 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
                 <input value={destinationQuery} onChange={(event) => setDestinationQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlace("destination")} placeholder="Destino" className="min-w-0 flex-1 bg-transparent py-2 text-sm font-bold text-white outline-none placeholder:text-white/40" />
-                <button type="button" onClick={() => void searchPlace("destination")} className="text-white/60 hover:text-[#c8ff00]" aria-label="Buscar destino">
+                <button type="button" onClick={() => void searchPlace("destination")} className="text-white/60 hover:text-[#F3E5AB]" aria-label="Buscar destino">
                   {searchingPlace === "destination" ? "…" : <Search className="h-4 w-4" />}
                 </button>
               </div>
               {destinationResults.map((result) => (
                 <button key={`${result.lat}-${result.lng}`} type="button" onClick={() => choosePlace("destination", result)} className="mt-1 block w-full truncate rounded-lg px-2 py-2 text-left text-xs text-white/75 hover:bg-white/10">{result.label}</button>
               ))}
-              <button type="button" onClick={() => setMapTarget("destination")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#c8ff00]"><MapPin className="h-3 w-3" /> Elegir en el mapa</button>
+              <button type="button" onClick={() => setMapTarget("destination")} className="mt-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#D4AF37]"><MapPin className="h-3 w-3" /> ELEGIR EN EL MAPA</button>
             </div>
             <div className="flex flex-wrap gap-2">
               {URABA_COVERAGE.map((area) => (
-                <button key={area.name} type="button" onClick={() => selectQuickDestination(area)} className="rounded-full bg-[#1c1e22] px-3 py-2 text-[11px] font-bold text-white/65 ring-1 ring-white/10 hover:text-[#c8ff00]">{area.name}</button>
+                <button key={area.name} type="button" onClick={() => selectQuickDestination(area)} className="rounded-full bg-[#1c1e22] px-3 py-2 text-[11px] font-bold text-white/65 ring-1 ring-white/10 hover:text-[#F3E5AB]">{area.name}</button>
               ))}
             </div>
           </div>
@@ -458,10 +463,10 @@ export default function RideMapClient({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-white/45">Oferta y confirmación</p>
-                <span className={`rounded-full px-3 py-1 text-[10px] font-black ${withinCoverage ? "bg-[#c8ff00] text-black" : "bg-red-500 text-white"}`}>{withinCoverage ? "Cobertura activa" : "Fuera de cobertura"}</span>
+                <span className={`rounded-full px-3 py-1 text-[10px] font-black ${withinCoverage ? "bg-[#D4AF37] text-black" : "bg-red-500 text-white"}`}>{withinCoverage ? "Cobertura activa" : "Fuera de cobertura"}</span>
               </div>
               {offers.map((offer: DynamicOffer) => (
-                <button key={offer.id} type="button" onClick={() => { setSelectedOfferId(offer.id); setVehicle(offer.vehicleType as VehicleCategoryId); setCustomOffer(String(offer.suggestedFare)); }} className={`w-full rounded-2xl p-4 text-left ring-1 transition ${selectedOffer?.id === offer.id ? "bg-[#c8ff00] text-black ring-[#c8ff00]" : "bg-[#1c1e22] text-white ring-white/10"}`}>
+                <button key={offer.id} type="button" onClick={() => { setSelectedOfferId(offer.id); setVehicle(offer.vehicleType as VehicleCategoryId); setCustomOffer(String(offer.suggestedFare)); }} className={`w-full rounded-2xl p-4 text-left ring-1 transition ${selectedOffer?.id === offer.id ? "bg-[#D4AF37] text-black ring-[#AA8C2C]" : "bg-[#1c1e22] text-white ring-white/10"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div><p className="font-black">{offer.label}</p><p className={`mt-1 text-[10px] font-bold ${selectedOffer?.id === offer.id ? "text-black/60" : "text-white/50"}`}>ETA {offer.etaMinutes} min · {offer.fareBand} · Demanda {offer.demandLevel}</p></div>
                     <p className="text-lg font-black">${offer.suggestedFare.toLocaleString("es-CO")}</p>
@@ -472,7 +477,7 @@ export default function RideMapClient({
               {selectedOffer && (
                 <label htmlFor="custom-offer" className="block text-xs font-black uppercase tracking-wider text-white/50">
                   Tu oferta
-                  <input id="custom-offer" type="number" min={selectedOffer.minOffer} max={selectedOffer.maxOffer} step={100} value={customOffer || selectedOffer.suggestedFare} onChange={(event) => setCustomOffer(event.target.value)} className="mt-2 w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-lg font-black text-white outline-none ring-1 ring-white/10 focus:ring-[#c8ff00]" />
+                  <input id="custom-offer" type="number" min={selectedOffer.minOffer} max={selectedOffer.maxOffer} step={100} value={customOffer || selectedOffer.suggestedFare} onChange={(event) => setCustomOffer(event.target.value)} className="mt-2 w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-lg font-black text-white outline-none ring-1 ring-white/10 focus:ring-[#AA8C2C]" />
                 </label>
               )}
             </div>
@@ -481,18 +486,18 @@ export default function RideMapClient({
           <div className="space-y-3">
             <div className="flex gap-2">
               {([["cash", "Efectivo"], ["nequi", "Nequi"], ["daviplata", "Daviplata"]] as const).map(([value, label]) => (
-                <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex-1 rounded-xl px-3 py-3 text-xs font-black ${paymentMethod === value ? "bg-[#c8ff00] text-black" : "bg-[#1c1e22] text-white/60 ring-1 ring-white/10"}`}>{label}</button>
+                <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex-1 rounded-xl px-3 py-3 text-xs font-black ${paymentMethod === value ? "bg-[#D4AF37] text-black" : "bg-[#1c1e22] text-white/60 ring-1 ring-white/10"}`}>{label}</button>
               ))}
             </div>
-            {!userPhone && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#c8ff00]" />}
-            <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#c8ff00]" />
+            {!userPhone && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />}
+            <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
             <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
-              <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#c8ff00]" />
+              <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D4AF37]" />
               <span>Acepto el contrato digital {CONTRACT_MODEL_LABELS[category.contractModel]} y la comisión del 10% de TransPortal Necoclí.</span>
             </label>
           </div>
 
-          <button type="button" onClick={handleRequestRide} disabled={!hasDestination || !leaseAccepted || loading || searchingPlace !== null} className="w-full rounded-2xl bg-[#c8ff00] py-4 text-base font-black text-black transition hover:bg-[#d7ff3d] disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={handleRequestRide} disabled={!hasDestination || !leaseAccepted || loading || searchingPlace !== null} className="w-full rounded-2xl bg-[#D4AF37] py-4 text-base font-black text-black transition hover:bg-[#F3E5AB] disabled:cursor-not-allowed disabled:opacity-40">
             {loading ? "Creando solicitud..." : "Crear solicitud"}
           </button>
           {error && <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-center text-xs font-bold text-red-300">{error}</p>}
