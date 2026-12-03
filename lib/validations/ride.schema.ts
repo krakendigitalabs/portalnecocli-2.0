@@ -28,6 +28,7 @@ const createRideBaseSchema = z.object({
   originCoords: coordsSchema.optional(),
   destinationCoords: coordsSchema.optional(),
   offerPrice: z.number().int().min(100).max(500000).optional(),
+  paymentMethod: z.enum(["cash", "nequi", "daviplata"]).optional(),
 });
 
 export const createRideInputSchema = createRideBaseSchema.superRefine((value, ctx) => {

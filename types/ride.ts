@@ -115,6 +115,7 @@ export interface Ride {
   // --- Meta ---
   /** Notas adicionales del cliente (equipaje, hora, etc.) */
   notes?: string;
+  payment_method?: "cash" | "nequi" | "daviplata";
   /** Cantidad de pasajeros */
   passenger_count: number;
   /** Tipo de vehículo solicitado */

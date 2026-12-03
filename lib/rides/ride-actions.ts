@@ -316,6 +316,7 @@ export async function createRideAction(
       passenger_count: data.passengerCount,
       vehicle_type_requested: data.vehicleType,
       notes: data.notes ?? "",
+      ...(data.paymentMethod ? { payment_method: data.paymentMethod } : {}),
       ...(isRental ? { rental_hours: data.rentalHours ?? 1 } : {}),
       ...(data.leaseAccepted
         ? { lease_contract_type: category.contractModel, lease_accepted_by_client_at: acceptedAt }
