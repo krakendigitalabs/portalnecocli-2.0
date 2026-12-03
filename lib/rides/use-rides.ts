@@ -78,6 +78,7 @@ export function useAvailableRides(driverId: string) {
   const [myRides, setMyRides] = useState<Ride[]>([]);
   const [openLoaded, setOpenLoaded] = useState(false);
   const [myLoaded, setMyLoaded] = useState(false);
+  const [ridesError, setRidesError] = useState<string | null>(null);
   const prevCountRef = useRef(0);
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function useAvailableRides(driverId: string) {
         setOpenRides(snapshot.docs.map(toRide));
         setOpenLoaded(true);
       },
-      () => setOpenLoaded(true),
+      (err) => { console.warn("[useAvailableRides] open error:", err); setRidesError(err?.message || "No se pudieron cargar las carreras abiertas."); setOpenLoaded(true); },
     );
 
     const unsubscribeMine = onSnapshot(
@@ -111,7 +112,7 @@ export function useAvailableRides(driverId: string) {
         setMyRides(snapshot.docs.map(toRide));
         setMyLoaded(true);
       },
-      () => setMyLoaded(true),
+      (err) => { console.warn("[useAvailableRides] mine error:", err); setMyLoaded(true); },
     );
 
     return () => {
@@ -129,7 +130,7 @@ export function useAvailableRides(driverId: string) {
 
   const rides = useMemo(() => [...myRides, ...openRides], [myRides, openRides]);
 
-  return { rides, loading: !(openLoaded && myLoaded) };
+  return { rides, loading: !(openLoaded && myLoaded), error: ridesError };
 }
 
 /**
