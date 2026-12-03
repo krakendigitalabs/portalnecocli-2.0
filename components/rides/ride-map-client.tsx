@@ -37,10 +37,21 @@ export interface RideMapProps {
 
 type Coords = { lat: number; lng: number };
 type SearchResult = { lat: number; lng: number; label: string };
-type PaymentMethod = "cash" | "nequi" | "daviplata";
 type RouteData = { coordinates: [number, number][]; distanceKm: number; durationMinutes: number };
 
 const NECOCLI_CENTER: Coords = { lat: 8.4239, lng: -76.7828 };
+const RASTER_FALLBACK_STYLE = {
+  version: 8 as const,
+  sources: {
+    osm: {
+      type: "raster" as const,
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "© OpenStreetMap contributors",
+    },
+  },
+  layers: [{ id: "osm-raster", type: "raster" as const, source: "osm" }],
+};
 
 function createPinElement(color: string): HTMLDivElement {
   const element = document.createElement("div");
@@ -158,7 +169,6 @@ export default function RideMapClient({
   const [gpsAttempt, setGpsAttempt] = useState(0);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [customOffer, setCustomOffer] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
 
   useEffect(() => {
     mapTargetRef.current = mapTarget;
@@ -206,9 +216,15 @@ export default function RideMapClient({
     if (!mapContainerRef.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: "https://tiles.openfreemap.org/styles/dark",
+      style: "https://tiles.openfreemap.org/styles/fiord",
       center: [NECOCLI_CENTER.lng, NECOCLI_CENTER.lat],
       zoom: 14,
+    });
+    let usingRasterFallback = false;
+    map.on("error", (event) => {
+      if (usingRasterFallback || !event.error) return;
+      usingRasterFallback = true;
+      map.setStyle(RASTER_FALLBACK_STYLE);
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("click", (event: maplibregl.MapMouseEvent) => {
@@ -227,6 +243,7 @@ export default function RideMapClient({
       setMapTarget(null);
     });
     map.on("load", () => {
+      map.resize();
       map.addSource("ride-route", {
         type: "geojson",
         data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
@@ -481,7 +498,7 @@ export default function RideMapClient({
         originCoords: currentOrigin,
         ...(destination ? { destinationCoords: destination } : {}),
         ...(offerPrice !== null ? { offerPrice } : {}),
-        paymentMethod,
+        paymentMethod: "cash",
         notes: notes.trim(),
       });
       if (response.success) router.push(`/customer/viajes/${response.id}`);
@@ -497,8 +514,8 @@ export default function RideMapClient({
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#121316] text-white">
-      <div className="relative z-0 isolate mt-0 h-[52vh] min-h-[360px] max-h-[560px] w-full overflow-hidden map-dark-tiles">
-        <div ref={mapContainerRef} className="h-full w-full" />
+      <div className="relative z-0 isolate mt-0 w-full overflow-hidden map-dark-tiles">
+        <div ref={mapContainerRef} className="h-[380px] w-full sm:h-[420px]" />
         <button
           type="button"
           aria-label="Mi ubicación"
@@ -613,13 +630,9 @@ export default function RideMapClient({
           )}
 
           <div className="space-y-3">
-            <div className="flex gap-2">
-              {([["cash", "Efectivo"], ["nequi", "Nequi"], ["daviplata", "Daviplata"]] as const).map(([value, label]) => (
-                <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex-1 rounded-xl px-3 py-3 text-xs font-black ${paymentMethod === value ? "bg-[#D4AF37] text-black" : "bg-[#1c1e22] text-white/60 ring-1 ring-white/10"}`}>{label}</button>
-              ))}
-            </div>
             {cleanPhone.length !== 10 && <input id="ride-phone" type="tel" inputMode="tel" placeholder="Celular de contacto" value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm font-bold text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />}
             <input id="ride-notes" type="text" placeholder="Nota para el conductor (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-2xl bg-[#1c1e22] px-4 py-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/40 focus:ring-[#AA8C2C]" />
+            <p className="text-[11px] leading-4 text-white/50">El pago se acuerda y realiza directamente entre el turista y el conductor.</p>
             <label className="flex items-start gap-2 text-[11px] leading-4 text-white/55">
               <input type="checkbox" checked={leaseAccepted} onChange={(event) => setLeaseAccepted(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D4AF37]" />
               <span>Acepto el contrato digital</span>
