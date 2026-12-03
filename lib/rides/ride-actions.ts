@@ -325,6 +325,15 @@ export async function createRideAction(
 
     const docRef = db.collection("rides").doc();
     await docRef.set(ride);
+    await db.collection("users").doc(user.uid).set(
+      {
+        phone: data.clientPhone,
+        name: data.clientName,
+        ...(user.email ? { email: user.email } : {}),
+        updatedAt: acceptedAt,
+      },
+      { merge: true },
+    ).catch(() => {});
     return { success: true, id: docRef.id };
   } catch (error: unknown) {
     console.error("[NECO-DISPATCH] Error al crear carrera:", error);
