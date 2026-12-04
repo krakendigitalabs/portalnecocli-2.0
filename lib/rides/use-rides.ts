@@ -10,8 +10,8 @@ import {
   where,
 } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { onAuthStateChanged } from "firebase/auth";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import type { Ride } from "@/types/ride";
 
 /** Máximo de carreras abiertas que se escuchan en el tablero del conductor. */
@@ -89,12 +89,19 @@ export function useAvailableRides(driverId: string) {
     let unsubscribeOpen: (() => void) | undefined;
     let unsubscribeMine: (() => void) | undefined;
 
-    const auth = getAuth();
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      setRidesError("Firebase Auth no está inicializado en este navegador.");
+      setOpenLoaded(true);
+      setMyLoaded(true);
+      return;
+    }
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       unsubscribeOpen?.();
       unsubscribeMine?.();
 
       if (!user) {
+        setRidesError("Sesión de Firebase Auth no activa en este subdominio. Inicia sesión directamente en tours.portalnecocli.com/ingresar.");
         setOpenLoaded(true);
         setMyLoaded(true);
         return;
