@@ -1,10 +1,10 @@
 "use client";
 
 import type { IdTokenResult, User } from "firebase/auth";
-import { onIdTokenChanged, signOut } from "firebase/auth";
-import { createContext, useEffect, useMemo, useState } from "react";
+import { onIdTokenChanged, signInWithCustomToken, signOut } from "firebase/auth";
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { getPrimaryRole, resolveAuthorizationFromClaims } from "@/lib/auth/roles";
-import { clearServerSession, syncServerSession } from "@/lib/auth/session-client";
+import { syncServerSession } from "@/lib/auth/session-client";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { hasFirebasePublicConfig } from "@/lib/firebase/config";
 import type { AuthSession, AuthUser } from "@/types/auth";
@@ -50,6 +50,9 @@ export function FirebaseAuthProvider({ children }: FirebaseAuthProviderProps) {
     };
   });
 
+  const hydrationAttemptedRef = useRef(false);
+  const lastSyncedTokenRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!hasFirebasePublicConfig()) {
       setSession({
@@ -76,17 +79,34 @@ export function FirebaseAuthProvider({ children }: FirebaseAuthProviderProps) {
     const unsubscribe = onIdTokenChanged(auth, (firebaseUser) => {
       void (async () => {
         if (!firebaseUser) {
-          try {
-            await clearServerSession();
-          } catch (error) {
-            console.warn("Failed to clear server session.", { error });
+          lastSyncedTokenRef.current = null;
+
+          // Intentar hidratar Firebase Auth desde la cookie de sesión del servidor (útil en subdominios)
+          if (!hydrationAttemptedRef.current) {
+            hydrationAttemptedRef.current = true;
+            try {
+              const res = await fetch("/api/auth/custom-token", { cache: "no-store" });
+              if (res.ok) {
+                const data = (await res.json()) as { customToken?: string };
+                if (data.customToken) {
+                  await signInWithCustomToken(auth, data.customToken);
+                  return;
+                }
+              }
+            } catch (error) {
+              console.warn("Failed to hydrate client auth from server session.", { error });
+            }
           }
 
-          setSession({
-            status: "unauthenticated",
-            user: null,
-            hasFirebaseConfig: true,
-          });
+          setSession((prev) =>
+            prev.status === "unauthenticated" && prev.user === null
+              ? prev
+              : {
+                  status: "unauthenticated",
+                  user: null,
+                  hasFirebaseConfig: true,
+                },
+          );
 
           return;
         }
@@ -94,12 +114,28 @@ export function FirebaseAuthProvider({ children }: FirebaseAuthProviderProps) {
         try {
           const tokenResult = await firebaseUser.getIdTokenResult();
 
-          await syncServerSession(tokenResult.token);
+          if (lastSyncedTokenRef.current !== tokenResult.token) {
+            lastSyncedTokenRef.current = tokenResult.token;
+            await syncServerSession(tokenResult.token);
+          }
 
-          setSession({
-            status: "authenticated",
-            user: mapAuthUser(tokenResult, firebaseUser),
-            hasFirebaseConfig: true,
+          const mappedUser = mapAuthUser(tokenResult, firebaseUser);
+
+          setSession((prev) => {
+            if (
+              prev.status === "authenticated" &&
+              prev.user?.uid === mappedUser.uid &&
+              prev.user?.primaryRole === mappedUser.primaryRole &&
+              prev.user?.roles.join(",") === mappedUser.roles.join(",")
+            ) {
+              return prev;
+            }
+
+            return {
+              status: "authenticated",
+              user: mappedUser,
+              hasFirebaseConfig: true,
+            };
           });
         } catch (error) {
           console.warn("Failed to refresh authenticated server session.", {

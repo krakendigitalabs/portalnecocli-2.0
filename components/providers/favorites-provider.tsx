@@ -38,7 +38,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       }
     }
     loadFavorites();
-  }, [user]);
+  }, [user?.uid]);
 
   const toggleFavorite = async (businessId: string) => {
     if (!user) {
