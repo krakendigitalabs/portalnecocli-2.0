@@ -96,13 +96,13 @@ async function assignRole(config) {
     const user = await auth.getUserByEmail(config.email);
     console.log(`   ✅ Usuario encontrado: UID = ${user.uid}`);
 
-    // Custom Claims: role (string principal) + roles (array) + scope
+    // Custom Claims: role + roles + portal.scope (NO usar "scope" en raíz porque Firestore lo rechaza con 401)
     await auth.setCustomUserClaims(user.uid, {
       role: config.roles[0],
       roles: config.roles,
-      scope: config.scope,
+      portal: { scope: config.scope },
     });
-
+    
     console.log(`   🎯 Roles asignados: ${config.roles.join(", ")}`);
     console.log(`   ⚠️  Debe cerrar sesión y volver a iniciar para actualizar el token.`);
 
