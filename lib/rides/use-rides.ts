@@ -111,14 +111,14 @@ export function useAvailableRides(driverId: string) {
       const ridesRef = collection(db, "rides");
 
       unsubscribeOpen = onSnapshot(
-        query(
-          ridesRef,
-          where("status", "==", "OPEN"),
-          orderBy("created_at", "desc"),
-          limit(OPEN_RIDES_LIMIT),
-        ),
+        query(ridesRef, where("status", "==", "OPEN")),
         (snapshot) => {
-          setOpenRides(snapshot.docs.map(toRide));
+          const list = snapshot.docs
+            .map(toRide)
+            .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+            .slice(0, OPEN_RIDES_LIMIT);
+          console.info("[useAvailableRides] OPEN rides recibidas:", list.length);
+          setOpenRides(list);
           setOpenLoaded(true);
         },
         (err) => {
