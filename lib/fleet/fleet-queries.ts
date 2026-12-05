@@ -6,8 +6,11 @@ import type { FleetVehicle, TransportCompany } from "@/types/mobility";
 export type FleetDriverRow = {
   id: string;
   full_name: string;
+  document_id: string;
+  document_keys: string[];
   phone: string;
   email: string;
+  address?: string;
   status: string;
   assigned_vehicle_id?: string;
 };
@@ -21,15 +24,39 @@ export type FleetWalletRow = {
   created_at: string;
 };
 
+export type FleetRideRow = {
+  id: string;
+  driver_id: string;
+  driver_name: string;
+  vehicle_label: string;
+  origin: string;
+  destination: string;
+  status: string;
+  final_price: number;
+  created_at: string;
+};
+
 export type FleetOverview = {
   company: TransportCompany;
   vehicles: FleetVehicle[];
   drivers: FleetDriverRow[];
   transactions: FleetWalletRow[];
+  todayRides: FleetRideRow[];
 };
 
 function db() {
   return getFirestore(getFirebaseAdminApp());
+}
+
+function bogotaDateKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 export async function findCompanyByOwner(uid: string): Promise<TransportCompany | null> {
@@ -47,45 +74,85 @@ export async function findCompanyById(companyId: string): Promise<TransportCompa
   return snapshot.exists ? ({ ...snapshot.data(), id: snapshot.id } as TransportCompany) : null;
 }
 
-/** Carga vehículos, conductores y billetera de una empresa ya autorizada por el llamador. */
+/** Carga vehículos, conductores, billetera y carreras del día de una empresa. */
 export async function getFleetOverview(company: TransportCompany): Promise<FleetOverview> {
   const firestore = db();
   const [vehicles, drivers, transactions] = await Promise.all([
-    firestore
-      .collection("vehicles")
-      .where("company_id", "==", company.id)
-      .orderBy("created_at", "desc")
-      .limit(100)
-      .get(),
-    firestore
-      .collection("drivers")
-      .where("company_id", "==", company.id)
-      .orderBy("created_at", "desc")
-      .limit(100)
-      .get(),
-    firestore
-      .collection("wallet_transactions")
-      .where("company_id", "==", company.id)
-      .orderBy("created_at", "desc")
-      .limit(15)
-      .get(),
+    firestore.collection("vehicles").where("company_id", "==", company.id).limit(100).get(),
+    firestore.collection("drivers").where("company_id", "==", company.id).limit(100).get(),
+    firestore.collection("wallet_transactions").where("company_id", "==", company.id).limit(15).get(),
   ]);
+
+  const sortDocs = <T extends { data: () => Record<string, unknown> }>(docs: T[]) =>
+    [...docs].sort((a, b) =>
+      String(b.data().created_at ?? "").localeCompare(String(a.data().created_at ?? "")),
+    );
+
+  const vehicleRows = sortDocs(vehicles.docs).map(
+    (doc) => ({ ...doc.data(), id: doc.id }) as FleetVehicle,
+  );
+  const vehicleById = new Map(vehicleRows.map((v) => [v.id, v]));
+
+  const driverRows: FleetDriverRow[] = sortDocs(drivers.docs).map((doc) => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      full_name: String(data.full_name ?? ""),
+      document_id: String(data.document_id ?? ""),
+      document_keys: Object.keys((data.documents as Record<string, unknown>) ?? {}),
+      phone: String(data.phone ?? ""),
+      email: String(data.email ?? ""),
+      address: data.address ? String(data.address) : undefined,
+      status: String(data.status ?? ""),
+      assigned_vehicle_id: data.assigned_vehicle_id ? String(data.assigned_vehicle_id) : undefined,
+    };
+  });
+
+  const driverIds = driverRows.map((d) => d.id);
+  const driverMap = new Map(driverRows.map((d) => [d.id, d]));
+  const todayKey = bogotaDateKey(new Date().toISOString());
+  const todayRides: FleetRideRow[] = [];
+
+  for (let i = 0; i < driverIds.length; i += 30) {
+    const chunk = driverIds.slice(i, i + 30);
+    const snap = await firestore
+      .collection("rides")
+      .where("driver_id", "in", chunk)
+      .limit(100)
+      .get();
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      const createdAt = String(data.created_at ?? "");
+      if (bogotaDateKey(createdAt) !== todayKey) continue;
+      const driverId = String(data.driver_id ?? "");
+      const driver = driverMap.get(driverId);
+      const assignedVehicle = driver?.assigned_vehicle_id
+        ? vehicleById.get(driver.assigned_vehicle_id)
+        : undefined;
+      todayRides.push({
+        id: doc.id,
+        driver_id: driverId,
+        driver_name: String(data.driver_name ?? driver?.full_name ?? "Conductor"),
+        vehicle_label: assignedVehicle
+          ? `${assignedVehicle.plate_or_serial} · ${assignedVehicle.brand_model}`
+          : String(data.vehicle_description ?? "Vehículo asignado"),
+        origin: String(data.origin ?? ""),
+        destination: String(data.destination ?? ""),
+        status: String(data.status ?? "pending"),
+        final_price: Number(data.final_price ?? 0),
+        created_at: createdAt,
+      });
+    }
+  }
+
+  todayRides.sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   return {
     company,
-    vehicles: vehicles.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as FleetVehicle),
-    drivers: drivers.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        full_name: String(data.full_name ?? ""),
-        phone: String(data.phone ?? ""),
-        email: String(data.email ?? ""),
-        status: String(data.status ?? ""),
-        assigned_vehicle_id: data.assigned_vehicle_id ? String(data.assigned_vehicle_id) : undefined,
-      };
-    }),
-    transactions: transactions.docs.map((doc) => {
+    vehicles: vehicleRows,
+    drivers: driverRows,
+    transactions: sortDocs(transactions.docs).slice(0, 15).map((doc) => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -96,6 +163,7 @@ export async function getFleetOverview(company: TransportCompany): Promise<Fleet
         created_at: String(data.created_at ?? ""),
       };
     }),
+    todayRides,
   };
 }
 
@@ -104,16 +172,14 @@ export type AdminFleetData = {
   pendingVehicles: (FleetVehicle & { company_name: string })[];
 };
 
-/** Empresas (pendientes primero) y vehículos pendientes de verificación para `/admin`. */
 export async function getAdminFleetData(): Promise<AdminFleetData> {
   const firestore = db();
   try {
     const [companies, vehicles] = await Promise.all([
-      firestore.collection("transport_companies").orderBy("created_at", "desc").limit(100).get(),
+      firestore.collection("transport_companies").limit(100).get(),
       firestore
         .collection("vehicles")
         .where("verification_status", "==", "pending")
-        .orderBy("created_at", "desc")
         .limit(100)
         .get(),
     ]);

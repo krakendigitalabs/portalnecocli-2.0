@@ -103,7 +103,7 @@ export function DriverDashboardClient({
       <header className="sticky top-0 z-50 bg-[#1A1D23]/95 backdrop-blur-md border-b border-white/5 px-4 py-3">
         <div className="flex items-center justify-between max-w-lg mx-auto">
           <div>
-            <p className="text-xs text-white/40 font-medium">Neco-Dispatch</p>
+            <p className="text-xs text-white/40 font-medium">TransPortal Necoclí</p>
             <p className="text-sm font-bold">{driverName}</p>
           </div>
           <button

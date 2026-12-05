@@ -4,6 +4,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { getFirebaseAdminApp, getFirebaseAdminAuth, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
 import { requireSessionUser, toErrorMessage } from "@/lib/rides/session";
+import { sendAccountDecisionEmail, sendFleetDriverLinkedEmails, sendFleetVehicleDecisionEmail, sendFleetVehicleSubmittedEmails } from "@/lib/notifications/account-emails";
 import {
   fleetDriverInputSchema,
   fleetVehicleInputSchema,
@@ -21,6 +22,26 @@ import {
 export type FleetActionResult = { success: true; id?: string } | { success: false; error: string };
 
 const INVALID_INPUT = "Revisa los datos del formulario e inténtalo de nuevo.";
+
+
+async function grantDriverRole(uid: string) {
+  const now = new Date().toISOString();
+  await db()
+    .collection("users")
+    .doc(uid)
+    .set({ roles: FieldValue.arrayUnion("driver"), updated_at: now }, { merge: true });
+
+  const auth = getFirebaseAdminAuth();
+  const userRecord = await auth.getUser(uid);
+  const currentClaims = (userRecord.customClaims ?? {}) as Record<string, unknown>;
+  const existingRoles = Array.isArray(currentClaims.roles)
+    ? (currentClaims.roles as string[])
+    : typeof currentClaims.role === "string"
+      ? [currentClaims.role]
+      : [];
+  const nextRoles = Array.from(new Set([...existingRoles, "driver"]));
+  await auth.setCustomUserClaims(uid, { ...currentClaims, roles: nextRoles });
+}
 
 function db() {
   return getFirestore(getFirebaseAdminApp());
@@ -44,7 +65,11 @@ async function loadManagedCompany(
 export async function registerFleetVehicleAction(input: unknown): Promise<FleetActionResult> {
   try {
     const parsed = fleetVehicleInputSchema.safeParse(input);
-    if (!parsed.success) return { success: false, error: INVALID_INPUT };
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const field = issue?.path?.join(".") || "campo";
+      return { success: false, error: `${field}: ${issue?.message || INVALID_INPUT}` };
+    }
     if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
 
     const user = await requireSessionUser();
@@ -94,6 +119,13 @@ export async function registerFleetVehicleAction(input: unknown): Promise<FleetA
     };
     await ref.set(vehicle);
 
+    await sendFleetVehicleSubmittedEmails({
+      companyEmail: loaded.company.email || user.email || undefined,
+      companyName: loaded.company.legal_name,
+      plate: data.plate_or_serial,
+      categoryLabel: category.label,
+    });
+
     revalidatePath("/fleet");
     return { success: true, id: ref.id };
   } catch (error: unknown) {
@@ -134,7 +166,11 @@ export async function toggleVehicleAvailabilityAction(
 export async function linkFleetDriverAction(input: unknown): Promise<FleetActionResult> {
   try {
     const parsed = fleetDriverInputSchema.safeParse(input);
-    if (!parsed.success) return { success: false, error: INVALID_INPUT };
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const field = issue?.path?.join(".") || "campo";
+      return { success: false, error: `${field}: ${issue?.message || INVALID_INPUT}` };
+    }
     if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
 
     const user = await requireSessionUser();
@@ -183,6 +219,7 @@ export async function linkFleetDriverAction(input: unknown): Promise<FleetAction
         phone: data.phone,
         whatsapp: data.phone,
         email: data.email,
+        address: data.address ?? "",
         auth_uid: uid,
         affiliation_type: "company_driver",
         company_id: loaded.company.id,
@@ -205,6 +242,15 @@ export async function linkFleetDriverAction(input: unknown): Promise<FleetAction
         error: "Este conductor ya tiene un perfil registrado (propio o de otra flota). No se sobrescribió.",
       };
     }
+
+    await grantDriverRole(uid);
+
+    await sendFleetDriverLinkedEmails({
+      driverEmail: data.email,
+      driverName: data.full_name,
+      companyName: loaded.company.legal_name,
+      documentId: data.document_id,
+    });
 
     revalidatePath("/fleet");
     return { success: true, id: ref.id };
@@ -280,5 +326,274 @@ export async function assignFleetDriverAction(
   } catch (error: unknown) {
     console.error("[FLEET] Error asignando conductor:", error);
     return { success: false, error: toErrorMessage(error, "No se pudo asignar el conductor.") };
+  }
+}
+
+/** Edita datos básicos de un vehículo de la flota. */
+export async function updateFleetVehicleAction(
+  vehicleId: string,
+  updates: { brand_model: string; color: string; capacity: number },
+): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("vehicles").doc(vehicleId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El vehículo no existe." };
+
+    const vehicle = snapshot.data() as FleetVehicle;
+    if (!vehicle.company_id) return { success: false, error: "Este vehículo no pertenece a una flota." };
+    const loaded = await loadManagedCompany(vehicle.company_id);
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const brandModel = updates.brand_model.trim();
+    const color = updates.color.trim();
+    const capacity = Number(updates.capacity);
+    const category = getVehicleCategory(vehicle.category);
+
+    if (!brandModel || !color) {
+      return { success: false, error: "Marca/modelo y color son obligatorios." };
+    }
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > category.suggestedCapacity) {
+      return {
+        success: false,
+        error: `${category.label} admite entre 1 y ${category.suggestedCapacity} pasajeros.`,
+      };
+    }
+
+    await ref.update({
+      brand_model: brandModel,
+      color,
+      capacity,
+      updated_at: new Date().toISOString(),
+    });
+    revalidatePath("/fleet");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error editando vehículo:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo actualizar el vehículo.") };
+  }
+}
+
+/** Elimina un vehículo de la flota y lo desasigna de conductores vinculados. */
+export async function deleteFleetVehicleAction(vehicleId: string): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("vehicles").doc(vehicleId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El vehículo no existe." };
+
+    const vehicle = snapshot.data() as FleetVehicle;
+    if (!vehicle.company_id) return { success: false, error: "Este vehículo no pertenece a una flota." };
+    const loaded = await loadManagedCompany(vehicle.company_id);
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const assignedDrivers = await db()
+      .collection("drivers")
+      .where("assigned_vehicle_id", "==", vehicleId)
+      .get();
+
+    const now = new Date().toISOString();
+    const batch = db().batch();
+    assignedDrivers.forEach((doc) => {
+      batch.update(doc.ref, {
+        assigned_vehicle_id: FieldValue.delete(),
+        updated_at: now,
+      });
+    });
+    batch.delete(ref);
+    await batch.commit();
+
+    revalidatePath("/fleet");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error eliminando vehículo:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo eliminar el vehículo.") };
+  }
+}
+
+/** Edita nombre y teléfono de un conductor vinculado a la flota. */
+export async function updateFleetDriverAction(
+  driverId: string,
+  updates: { full_name: string; phone: string; address?: string },
+): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("drivers").doc(driverId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El conductor no existe." };
+
+    const driver = snapshot.data() ?? {};
+    if (!driver.company_id) return { success: false, error: "Este conductor no pertenece a una flota." };
+    const loaded = await loadManagedCompany(String(driver.company_id));
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const fullName = updates.full_name.trim();
+    const phone = updates.phone.trim();
+    if (!fullName || !phone) {
+      return { success: false, error: "Nombre completo y teléfono son obligatorios." };
+    }
+
+    await ref.update({
+      full_name: fullName,
+      phone,
+      whatsapp: phone,
+      address: (updates.address ?? "").trim(),
+      updated_at: new Date().toISOString(),
+    });
+    revalidatePath("/fleet");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error editando conductor:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo actualizar el conductor.") };
+  }
+}
+
+/** Suspende o reactiva a un conductor de la flota. */
+export async function toggleFleetDriverStatusAction(
+  driverId: string,
+  suspend: boolean,
+): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("drivers").doc(driverId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El conductor no existe." };
+
+    const driver = snapshot.data() ?? {};
+    if (!driver.company_id) return { success: false, error: "Este conductor no pertenece a una flota." };
+    const loaded = await loadManagedCompany(String(driver.company_id));
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const currentStatus = String(driver.status ?? "");
+    if (!suspend && currentStatus !== "suspended" && currentStatus !== "inactive") {
+      return { success: false, error: "Solo se pueden reactivar conductores suspendidos o inactivos." };
+    }
+
+    await ref.update({
+      status: suspend ? "suspended" : "active",
+      ...(suspend ? { availability: "offline" } : {}),
+      updated_at: new Date().toISOString(),
+    });
+    revalidatePath("/fleet");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error cambiando estado de conductor:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo actualizar el estado del conductor.") };
+  }
+}
+
+/** Elimina (desvincula) un conductor de la flota. */
+export async function deleteFleetDriverAction(driverId: string): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("drivers").doc(driverId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El conductor no existe." };
+
+    const driver = snapshot.data() ?? {};
+    if (!driver.company_id) return { success: false, error: "Este conductor no pertenece a una flota." };
+    const loaded = await loadManagedCompany(String(driver.company_id));
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    await ref.delete();
+    revalidatePath("/fleet");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error eliminando conductor:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo eliminar el conductor.") };
+  }
+}
+
+/** Aprueba o rechaza un vehículo directamente desde el panel de la empresa. */
+export async function reviewFleetVehicleFromPanelAction(
+  vehicleId: string,
+  decision: "approve" | "reject",
+  reason?: string,
+): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("vehicles").doc(vehicleId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El vehículo no existe." };
+
+    const vehicle = snapshot.data() as FleetVehicle;
+    if (!vehicle.company_id) return { success: false, error: "Este vehículo no pertenece a una flota." };
+    const loaded = await loadManagedCompany(vehicle.company_id);
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const approved = decision === "approve";
+    const safeReason = reason?.trim().slice(0, 300) ?? "";
+    await ref.update({
+      verification_status: approved ? "approved" : "rejected",
+      is_available: approved,
+      rejection_reason: approved ? "" : safeReason,
+      updated_at: new Date().toISOString(),
+    });
+
+    if (loaded.company.email) {
+      await sendFleetVehicleDecisionEmail({
+        companyEmail: loaded.company.email,
+        companyName: loaded.company.legal_name,
+        plate: vehicle.plate_or_serial,
+        approved,
+        reason: safeReason,
+      });
+    }
+
+    revalidatePath("/fleet");
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error revisando vehículo:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo actualizar el vehículo.") };
+  }
+}
+
+/** Aprueba o rechaza un conductor vinculado directamente desde el panel de la empresa. */
+export async function reviewFleetDriverFromPanelAction(
+  driverId: string,
+  decision: "approve" | "reject",
+  reason?: string,
+): Promise<FleetActionResult> {
+  try {
+    if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+    const ref = db().collection("drivers").doc(driverId);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return { success: false, error: "El conductor no existe." };
+
+    const driver = snapshot.data() ?? {};
+    if (!driver.company_id) return { success: false, error: "Este conductor no pertenece a una flota." };
+    const loaded = await loadManagedCompany(String(driver.company_id));
+    if ("error" in loaded) return { success: false, error: loaded.error };
+
+    const approved = decision === "approve";
+    const safeReason = reason?.trim().slice(0, 300) ?? "";
+    await ref.update({
+      status: approved ? "active" : "rejected",
+      ...(approved ? {} : { availability: "offline" }),
+      rejection_reason: approved ? "" : safeReason,
+      updated_at: new Date().toISOString(),
+    });
+
+    if (approved) {
+      await grantDriverRole(driverId);
+    }
+
+    if (driver.email) {
+      await sendAccountDecisionEmail({
+        email: String(driver.email),
+        name: String(driver.full_name ?? "Conductor"),
+        type: "Conductor",
+        approved,
+        reason: safeReason,
+      });
+    }
+
+    revalidatePath("/fleet");
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("[FLEET] Error revisando conductor:", error);
+    return { success: false, error: toErrorMessage(error, "No se pudo actualizar el conductor.") };
   }
 }

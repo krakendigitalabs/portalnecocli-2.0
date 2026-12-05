@@ -99,3 +99,116 @@ export async function sendAccountDecisionEmail(options: {
     `decisión de ${options.type} para ${options.email}`,
   );
 }
+
+export async function sendFleetVehicleSubmittedEmails(options: {
+  companyEmail?: string;
+  companyName: string;
+  plate: string;
+  categoryLabel: string;
+}) {
+  const company = escapeHtml(options.companyName);
+  const plate = escapeHtml(options.plate);
+  const category = escapeHtml(options.categoryLabel);
+
+  if (options.companyEmail) {
+    await safeSend(
+      {
+        to: options.companyEmail,
+        subject: `Vehículo ${options.plate} enviado a verificación | Portal Necoclí`,
+        html: shell(
+          `Documentación recibida (${plate})`,
+          `<p>Recibimos la documentación del vehículo <strong>${category} · ${plate}</strong> para <strong>${company}</strong>.</p>
+           <p>Su estado actual es <strong>En verificación</strong>. Te notificaremos por correo apenas sea aprobado o requiera ajustes.</p>`,
+        ),
+      },
+      `confirmación de vehículo ${options.plate}`,
+    );
+  }
+
+  await safeSend(
+    {
+      to: adminEmail(),
+      subject: `Nuevo vehículo pendiente de verificación (${options.plate})`,
+      html: shell(
+        "Documentación de vehículo pendiente",
+        `<p><strong>Empresa:</strong> ${company}</p>
+         <p><strong>Categoría:</strong> ${category}</p>
+         <p><strong>Placa / Serial:</strong> ${plate}</p>
+         <a href="${BASE_URL}/admin" style="display:inline-block;background:#0f2e21;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;">Revisar en panel admin</a>`,
+      ),
+    },
+    `alerta interna de vehículo ${options.plate}`,
+  );
+}
+
+export async function sendFleetDriverLinkedEmails(options: {
+  driverEmail: string;
+  driverName: string;
+  companyName: string;
+  documentId: string;
+}) {
+  const driver = escapeHtml(options.driverName);
+  const company = escapeHtml(options.companyName);
+  const docId = escapeHtml(options.documentId);
+
+  await safeSend(
+    {
+      to: options.driverEmail,
+      subject: `Vinculación a la flota ${options.companyName} | Portal Necoclí`,
+      html: shell(
+        `¡Hola, ${driver}!`,
+        `<p>Has sido vinculado como conductor de la flota <strong>${company}</strong>.</p>
+         <p>Tu documentación quedó registrada y puedes consultar tu estado desde el panel de conductor.</p>
+         <a href="${BASE_URL}/driver" style="display:inline-block;background:#0f2e21;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;">Ir al panel de conductor</a>`,
+      ),
+    },
+    `vinculación de conductor ${options.driverEmail}`,
+  );
+
+  await safeSend(
+    {
+      to: adminEmail(),
+      subject: `Nuevo conductor vinculado a ${options.companyName}`,
+      html: shell(
+        "Conductor vinculado a flota",
+        `<p><strong>Empresa:</strong> ${company}</p>
+         <p><strong>Conductor:</strong> ${driver}</p>
+         <p><strong>Documento:</strong> ${docId}</p>
+         <p><strong>Correo:</strong> ${escapeHtml(options.driverEmail)}</p>`,
+      ),
+    },
+    `alerta interna de conductor ${options.driverEmail}`,
+  );
+}
+
+export async function sendFleetVehicleDecisionEmail(options: {
+  companyEmail: string;
+  companyName: string;
+  plate: string;
+  approved: boolean;
+  reason?: string;
+}) {
+  const company = escapeHtml(options.companyName);
+  const plate = escapeHtml(options.plate);
+  const reason = escapeHtml(
+    options.reason?.trim().slice(0, 300) ||
+      "La documentación requiere correcciones antes de habilitar el vehículo.",
+  );
+
+  const body = options.approved
+    ? `<p style="color:#059669;font-weight:bold;">El vehículo ${plate} fue aprobado y ya puede asignarse a conductores.</p>
+       <a href="${BASE_URL}/fleet" style="display:inline-block;background:#0f2e21;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:bold;">Ir al panel de flota</a>`
+    : `<p style="color:#dc2626;font-weight:bold;">El vehículo ${plate} no fue aprobado.</p>
+       <p><strong>Motivo:</strong> ${reason}</p>`;
+
+  await safeSend(
+    {
+      to: options.companyEmail,
+      subject: options.approved
+        ? `✅ Vehículo ${options.plate} aprobado | Portal Necoclí`
+        : `❌ Actualización sobre el vehículo ${options.plate}`,
+      html: shell(`Hola ${company},`, body),
+    },
+    `decisión de vehículo ${options.plate}`,
+  );
+}

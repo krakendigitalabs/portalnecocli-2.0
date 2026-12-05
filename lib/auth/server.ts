@@ -1,3 +1,4 @@
+import { getFirestore } from "firebase-admin/firestore";
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,8 +9,8 @@ import {
   hasRequiredScope,
   resolveAuthorizationFromClaims,
   type ScopeRequirement,
-} from "@/lib/auth/roles";
-import { getFirebaseAdminAuth, hasFirebaseAdminConfig } from "@/lib/firebase/admin";
+  normalizeUserRoles } from "@/lib/auth/roles";
+import { getFirebaseAdminAuth, hasFirebaseAdminConfig , getFirebaseAdminApp } from "@/lib/firebase/admin";
 import type { AuthUser, UserRole } from "@/types/auth";
 
 export type ServerAuthSession = {
@@ -97,11 +98,26 @@ export async function getServerAuthSession(): Promise<ServerAuthSession | null> 
   try {
     const decodedToken = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
     const claims = decodedToken as unknown as Record<string, unknown>;
+    const mergedClaims: Record<string, unknown> = { ...claims };
+
+    try {
+      const userSnap = await getFirestore(getFirebaseAdminApp())
+        .collection("users")
+        .doc(decodedToken.uid)
+        .get();
+      const firestoreRoles = normalizeUserRoles(userSnap.data()?.roles);
+      if (firestoreRoles.length > 0) {
+        const claimRoles = resolveAuthorizationFromClaims(claims).roles;
+        mergedClaims.roles = Array.from(new Set([...claimRoles, ...firestoreRoles]));
+      }
+    } catch {
+      // Si Firestore falla, conservar los claims del token
+    }
 
     return {
       user: mapServerUser(
         decodedToken.uid,
-        claims,
+        mergedClaims,
         decodedToken.email,
         decodedToken.name,
         decodedToken.picture,

@@ -22,9 +22,11 @@ function getErrorMessage(error: unknown): string {
   return details.action ? `${details.message} ${details.action}` : details.message;
 }
 
+type LoginRole = "merchant" | "customer" | "driver" | "fleet";
+
 type LoginFormProps = {
   nextPath?: string;
-  requestedRole?: "merchant" | "customer" | "driver";
+  requestedRole?: LoginRole;
   mode?: "profile-selector" | "worker";
   allowedEmail?: string;
 };
@@ -42,9 +44,10 @@ export function LoginForm({
   const firebaseDiagnostics = getFirebasePublicConfigDiagnostics();
   const configurationWarning = getFirebaseConfigurationWarning();
 
-  async function handleGoogleSignIn(overrideNextPath?: string) {
-    const finalPath = overrideNextPath || nextPath || "/";
-    setLoadingPath(finalPath);
+  async function handleGoogleSignIn(defaultPath?: string, selectedRole?: LoginRole) {
+    const finalPath =
+      mode === "worker" ? defaultPath || "/trabajadores" : nextPath || defaultPath || "/";
+    setLoadingPath(defaultPath || finalPath);
     setErrorMessage(null);
 
     try {
@@ -60,23 +63,32 @@ export function LoginForm({
         return;
       }
 
-      if (isNewUser && (requestedRole === "merchant" || requestedRole === "customer")) {
+      const effectiveRole = selectedRole ?? requestedRole;
+      const isMobilityFlow =
+        finalPath.startsWith("/conductores/registro") ||
+        finalPath.startsWith("/transporte/empresas/registro") ||
+        finalPath.startsWith("/fleet") ||
+        finalPath.startsWith("/driver");
+
+      if (
+        isNewUser &&
+        !isMobilityFlow &&
+        (effectiveRole === "merchant" || effectiveRole === "customer")
+      ) {
         await fetch("/api/notifications/account", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: requestedRole }),
+          body: JSON.stringify({ role: effectiveRole }),
         }).catch((error: unknown) => {
           console.warn("[AccountEmail] No se pudo notificar el alta:", error);
         });
       }
 
-      // Si hay un overrideNextPath (botón explícito), lo usamos.
-      // Si no, respetamos el nextPath de la URL.
       router.push(finalPath);
       router.refresh();
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
-      setLoadingPath(null); // Solo quitamos el loading si hay error (si hay éxito, se redirige)
+      setLoadingPath(null);
     }
   }
 
@@ -213,7 +225,7 @@ export function LoginForm({
             <>
               {/* Opción Turista */}
               <button
-                onClick={() => handleGoogleSignIn("/customer")}
+                onClick={() => handleGoogleSignIn("/customer", "customer")}
                 disabled={loadingPath !== null}
                 type="button"
                 className="w-full group relative flex items-center justify-between p-5 rounded-2xl border-2 border-ink/5 bg-white hover:border-ink hover:bg-ink transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
@@ -249,7 +261,7 @@ export function LoginForm({
 
               {/* Opción Conductor */}
               <button
-                onClick={() => handleGoogleSignIn("/driver")}
+                onClick={() => handleGoogleSignIn("/driver", "driver")}
                 disabled={loadingPath !== null}
                 type="button"
                 className="w-full group relative flex items-center justify-between p-5 rounded-2xl border-2 border-ink/5 bg-white hover:border-ink hover:bg-ink transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
@@ -283,9 +295,45 @@ export function LoginForm({
                 </div>
               </button>
 
+              {/* Opción Empresa de Transporte / Flota */}
+              <button
+                onClick={() => handleGoogleSignIn("/fleet", "fleet")}
+                disabled={loadingPath !== null}
+                type="button"
+                className="w-full group relative flex items-center justify-between p-5 rounded-2xl border-2 border-ink/5 bg-white hover:border-ink hover:bg-ink transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <div>
+                  <p className="text-base font-bold text-ink group-hover:text-white transition-colors">
+                    Empresa de Transporte / Flota
+                  </p>
+                  <p className="text-sm text-ink/60 mt-0.5 group-hover:text-white/70 transition-colors">
+                    Administra vehículos, conductores y viajes
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-full bg-ink/5 flex items-center justify-center group-hover:bg-white group-hover:text-ink transition-colors">
+                  {loadingPath === "/fleet" ? (
+                    <div className="w-5 h-5 border-2 border-ink/20 border-t-ink rounded-full animate-spin group-hover:border-white/40 group-hover:border-t-ink" />
+                  ) : (
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M14 5l7 7m0 0l-7 7m7-7H3"
+                      />
+                    </svg>
+                  )}
+                </div>
+              </button>
+
               {/* Opción Comercio */}
               <button
-                onClick={() => handleGoogleSignIn("/merchant")}
+                onClick={() => handleGoogleSignIn("/merchant", "merchant")}
                 disabled={loadingPath !== null}
                 type="button"
                 className="w-full group relative flex items-center justify-between p-5 rounded-2xl border-2 border-ink/5 bg-white hover:border-ink hover:bg-ink transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"

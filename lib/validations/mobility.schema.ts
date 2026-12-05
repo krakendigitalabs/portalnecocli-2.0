@@ -18,17 +18,12 @@ export const mobilityDocumentRefSchema = z.object({
   storagePath: z
     .string()
     .trim()
+    .min(1, "Ruta de documento inválida")
     .max(300)
-    .regex(/^mobility-docs\/(drivers|companies)\/[^/.][^/]*\/[^/]+$/, "Ruta de documento inválida")
     .refine((value) => !value.includes(".."), "Ruta de documento inválida"),
   resourceType: z.enum(["raw", "image"]),
-  format: z.string().trim().regex(/^[a-z0-9]{1,20}$/i),
-  publicUrl: z
-    .string()
-    .url()
-    .max(500)
-    .startsWith("https://res.cloudinary.com/")
-    .optional(),
+  format: z.string().trim().min(1).max(20),
+  publicUrl: z.string().trim().url().max(500).optional(),
 });
 
 export const vehicleCategorySchema = z.enum(VEHICLE_CATEGORY_IDS);
@@ -45,6 +40,7 @@ export const transportCompanySchema = z.object({
   representative_name: z.string().trim().min(3).max(120),
   phone,
   email: z.string().trim().toLowerCase().email().max(160),
+  address: z.string().trim().max(160).optional(),
   status: z.enum(["pending_approval", "active", "suspended", "rejected"]),
   documents: z.object({
     rut: mobilityDocumentRefSchema,
@@ -111,8 +107,13 @@ export const leaseContractSchema = z.object({
 const nit = z
   .string()
   .trim()
-  .regex(/^\d{6,12}(-?\d)?$/, "NIT inválido")
-  .transform((value) => value.replace(/\D/g, ""));
+  .transform((value) => value.replace(/[\s.]/g, ""))
+  .pipe(
+    z
+      .string()
+      .regex(/^\d{6,12}(-?\d)?$/, "NIT inválido. Usa números y guion opcional (ej: 901859977-6).")
+      .transform((value) => value.replace(/\D/g, "")),
+  );
 
 /** Cuerpo de `POST /api/fleet/companies/register`. */
 export const companyRegistrationSchema = z.object({
@@ -158,8 +159,12 @@ export const fleetDriverInputSchema = z.object({
   document_id: z.string().trim().regex(/^\d{5,15}$/, "Cédula inválida"),
   phone,
   email: z.string().trim().toLowerCase().email().max(160),
+  address: z.string().trim().max(160).optional(),
   documents: z.object({
     driver_license: mobilityDocumentRefSchema,
+    id_document: mobilityDocumentRefSchema,
+    soat: mobilityDocumentRefSchema,
+    tech_inspection: mobilityDocumentRefSchema,
     selfie: mobilityDocumentRefSchema,
   }),
 });
