@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useState } from "react";
 import type { SuperAdminDashboardData } from "@/lib/dashboards/data";
 import type { AdminFleetData } from "@/lib/fleet/fleet-queries";
+import type { AdminWalletData } from "@/lib/wallet/admin-wallet-queries";
 import type { EscrowTransaction } from "@/lib/validations/schemas";
 import type { Reservation } from "@/types/reservation";
+import { AdminWalletTopupPanel } from "./admin-wallet-topup-panel";
 import { AllDriversPanel } from "./all-drivers-panel";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import { DriverApplicationsPanel } from "./driver-applications-panel";
@@ -17,6 +19,7 @@ import { MerchantApplicationsPanel } from "./merchant-applications-panel";
 type AdminDashboardProps = {
   data: SuperAdminDashboardData;
   fleetData?: AdminFleetData;
+  walletData?: AdminWalletData;
 };
 
 /** Formatea un número como pesos colombianos (COP) */
@@ -142,7 +145,7 @@ function EscrowRow({ tx }: { tx: EscrowTransaction }) {
 
 import { SurfaceCard } from "@/components/ui/surface-card";
 
-export function AdminDashboard({ data, fleetData }: AdminDashboardProps) {
+export function AdminDashboard({ data, fleetData, walletData }: AdminDashboardProps) {
   const { kpis, recentReservations, escrowTransactions, businesses, serviceTypeSummary } = data;
   const [showLeads, setShowLeads] = useState(false);
   const [showEscrow, setShowEscrow] = useState(false);
@@ -397,6 +400,7 @@ export function AdminDashboard({ data, fleetData }: AdminDashboardProps) {
       />
 
       {/* ─── Conductores Activos y Rechazados ─── */}
+      {walletData && <AdminWalletTopupPanel walletData={walletData} />}
       <AllDriversPanel drivers={data.allDrivers || []} />
 
       {fleetData && (
