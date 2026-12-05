@@ -1,5 +1,7 @@
 "use server";
 
+import { hasRequiredRole } from "@/lib/auth/roles";
+
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { getFirebaseAdminApp, getFirebaseAdminAuth, hasFirebaseAdminConfig } from "@/lib/firebase/admin";

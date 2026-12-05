@@ -51,29 +51,22 @@ const DRIVER_STATUS_LABEL: Record<string, string> = {
   inactive: "Inactivo",
 };
 
-export function FleetDashboard({
-  overview,
-  canApproveLegal = false,
-}: {
-  overview: FleetOverview;
-  canApproveLegal?: boolean;
-}) {
+export function FleetDashboard({ overview, canApproveLegal = false }: { overview: FleetOverview; canApproveLegal?: boolean }) {
   const router = useRouter();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { company, vehicles, drivers, transactions, todayRides } = overview;
   const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  async function run(id: string, action: () => Promise<FleetActionResult>) {
+  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
+  const [vehicleDraft, setVehicleDraft] = useState({ brand_model: "", color: "", capacity: 1 });
+
+  const [editingDriverId, setEditingDriverId] = useState<string | null>(null);
+  const [driverDraft, setDriverDraft] = useState({ full_name: "", phone: "", address: "" });
+
+  const approvedVehicles = vehicles.filter((vehicle) => vehicle.verification_status === "approved");
+
+  async function run(id: string, action: () => Promise<{ success: boolean; error?: string }>) {
     setBusyId(id);
-    setError(null);
-    const result = await action();
-    setBusyId(null);
-    if (!result.success) {
-      setError(result.error ?? "No se pudo completar la acción.");
-      return;
-    }
-    router.refresh();
-  }
-setBusyId(id);
     setError(null);
     const result = await action();
     setBusyId(null);
@@ -536,3 +529,4 @@ setBusyId(id);
       </div>
     </main>
   );
+}
