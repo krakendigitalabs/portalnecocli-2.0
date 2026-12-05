@@ -1,13 +1,16 @@
 import "server-only";
 import { getFirestore } from "firebase-admin/firestore";
 import { getFirebaseAdminApp } from "@/lib/firebase/admin";
-import type { FleetVehicle, TransportCompany } from "@/types/mobility";
+import type { FleetVehicle, MobilityDocumentRef, TransportCompany } from "@/types/mobility";
+
+type SerializableDocMap = Record<string, MobilityDocumentRef>;
 
 export type FleetDriverRow = {
   id: string;
   full_name: string;
   document_id: string;
   document_keys: string[];
+  documents?: SerializableDocMap;
   phone: string;
   email: string;
   address?: string;
@@ -93,13 +96,35 @@ export async function getFleetOverview(company: TransportCompany): Promise<Fleet
   );
   const vehicleById = new Map(vehicleRows.map((v) => [v.id, v]));
 
-  const driverRows: FleetDriverRow[] = sortDocs(drivers.docs).map((doc) => {
+  const driverRows: FleetDriverRow[] = sortDocs(drivers.docs)
+    .filter((doc) => String(doc.data()?.status ?? "") !== "archived")
+    .map((doc) => {
     const data = doc.data();
     return {
       id: doc.id,
       full_name: String(data.full_name ?? ""),
       document_id: String(data.document_id ?? ""),
       document_keys: Object.keys((data.documents as Record<string, unknown>) ?? {}),
+      documents: (() => {
+        const raw = data.documents;
+        if (typeof raw !== "object" || raw === null) return undefined;
+        const out: SerializableDocMap = {};
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (typeof v === "object" && v !== null) {
+            const docObj = v as Record<string, unknown>;
+            if (typeof docObj.storagePath === "string" && typeof docObj.format === "string" && (docObj.resourceType === "raw" || docObj.resourceType === "image")) {
+              out[k] = {
+                storagePath: docObj.storagePath,
+                resourceType: docObj.resourceType,
+                format: docObj.format,
+                ...(typeof docObj.uploadedAt === "string" ? { uploadedAt: docObj.uploadedAt } : {}),
+                ...(typeof docObj.sizeBytes === "number" ? { sizeBytes: docObj.sizeBytes } : {}),
+              };
+            }
+          }
+        }
+        return Object.keys(out).length > 0 ? out : undefined;
+      })(),
       phone: String(data.phone ?? ""),
       email: String(data.email ?? ""),
       address: data.address ? String(data.address) : undefined,

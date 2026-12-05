@@ -1,5 +1,8 @@
 "use client";
 
+import { AdminDocumentViewer } from "@/components/mobility/admin-document-viewer";
+import { toViewerDocuments } from "@/lib/mobility/document-labels";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FleetDriverForm } from "@/components/fleet/fleet-driver-form";
@@ -48,22 +51,29 @@ const DRIVER_STATUS_LABEL: Record<string, string> = {
   inactive: "Inactivo",
 };
 
-export function FleetDashboard({ overview }: { overview: FleetOverview }) {
+export function FleetDashboard({
+  overview,
+  canApproveLegal = false,
+}: {
+  overview: FleetOverview;
+  canApproveLegal?: boolean;
+}) {
   const router = useRouter();
-  const { company, vehicles, drivers, transactions, todayRides } = overview;
-  const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
-  const [vehicleDraft, setVehicleDraft] = useState({ brand_model: "", color: "", capacity: 1 });
-
-  const [editingDriverId, setEditingDriverId] = useState<string | null>(null);
-  const [driverDraft, setDriverDraft] = useState({ full_name: "", phone: "", address: "" });
-
-  const approvedVehicles = vehicles.filter((vehicle) => vehicle.verification_status === "approved");
-
-  async function run(id: string, action: () => Promise<{ success: boolean; error?: string }>) {
+  async function run(id: string, action: () => Promise<FleetActionResult>) {
     setBusyId(id);
+    setError(null);
+    const result = await action();
+    setBusyId(null);
+    if (!result.success) {
+      setError(result.error ?? "No se pudo completar la acción.");
+      return;
+    }
+    router.refresh();
+  }
+setBusyId(id);
     setError(null);
     const result = await action();
     setBusyId(null);
@@ -179,7 +189,7 @@ export function FleetDashboard({ overview }: { overview: FleetOverview }) {
                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.className}`}>
                         {status.text}
                       </span>
-                      {vehicle.verification_status === "pending" && (
+                      {canApproveLegal && vehicle.verification_status === "pending" && (
                         <>
                           <button
                             type="button"
@@ -325,13 +335,16 @@ export function FleetDashboard({ overview }: { overview: FleetOverview }) {
                         {driver.phone} · {driver.email}{driver.address ? ` · ${driver.address}` : ""} · {DRIVER_STATUS_LABEL[driver.status] ?? driver.status}
                       </p>
                       {driver.document_keys.length > 0 && (
-                        <p className="mt-1 text-[11px] text-teal">
-                          Docs ({driver.document_keys.length}/5): {driver.document_keys.join(", ")}
-                        </p>
-                      )}
+              <div className="mt-2 space-y-1.5">
+                <p className="text-[11px] font-medium text-teal">
+                  Docs ({driver.document_keys.length}/5): {driver.document_keys.join(", ")}
+                </p>
+                <AdminDocumentViewer documents={toViewerDocuments(driver.documents)} />
+              </div>
+            )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {driver.status === "pending_approval" && (
+                      {canApproveLegal && driver.status === "pending_approval" && (
                         <>
                           <button
                             type="button"
@@ -523,4 +536,3 @@ export function FleetDashboard({ overview }: { overview: FleetOverview }) {
       </div>
     </main>
   );
-}

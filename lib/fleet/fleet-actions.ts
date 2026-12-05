@@ -195,18 +195,56 @@ export async function linkFleetDriverAction(input: unknown): Promise<FleetAction
     }
 
     const now = new Date().toISOString();
+    const adminAuth = getFirebaseAdminAuth();
     let uid: string;
+    let createdAuthAccount = false;
+    let signInLink: string | undefined;
+
     try {
-      uid = (await getFirebaseAdminAuth().getUserByEmail(data.email)).uid;
+      uid = (await adminAuth.getUserByEmail(data.email)).uid;
     } catch (error: unknown) {
       if ((error as { code?: string }).code === "auth/user-not-found") {
-        return {
-          success: false,
-          error:
-            "El conductor debe crear primero su cuenta en /ingresar con este correo antes de vincularlo a tu flota.",
-        };
+        const digits = data.phone.replace(/\D/g, "");
+        const e164Phone =
+          digits.startsWith("57") && digits.length === 12
+            ? `+${digits}`
+            : digits.length === 10
+              ? `+57${digits}`
+              : undefined;
+
+        let createdUser;
+        try {
+          createdUser = await adminAuth.createUser({
+            email: data.email,
+            displayName: data.full_name,
+            ...(e164Phone ? { phoneNumber: e164Phone } : {}),
+          });
+        } catch (createErr: unknown) {
+          if ((createErr as { code?: string }).code === "auth/phone-number-already-exists") {
+            createdUser = await adminAuth.createUser({
+              email: data.email,
+              displayName: data.full_name,
+            });
+          } else {
+            throw createErr;
+          }
+        }
+
+        uid = createdUser.uid;
+        createdAuthAccount = true;
+
+        try {
+          const origin = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+          signInLink = await adminAuth.generateSignInWithEmailLink(data.email, {
+            url: `${origin}/ingresar?next=/driver`,
+            handleCodeInApp: true,
+          });
+        } catch {
+          // Si no hay actionCodeSettings configurados, la cuenta ya quedó creada y activa
+        }
+      } else {
+        throw error;
       }
-      throw error;
     }
 
     // Documento bajo el uid real para que las acciones de carrera (drivers/{session.uid}) lo encuentren.
@@ -243,6 +281,20 @@ export async function linkFleetDriverAction(input: unknown): Promise<FleetAction
       };
     }
 
+    await db()
+      .collection("users")
+      .doc(uid)
+      .set(
+        {
+          email: data.email,
+          full_name: data.full_name,
+          phone: data.phone,
+          created_via_fleet: createdAuthAccount,
+          ...(signInLink ? { onboarding_sign_in_link: signInLink } : {}),
+          updated_at: now,
+        },
+        { merge: true },
+      );
     await grantDriverRole(uid);
 
     await sendFleetDriverLinkedEmails({
@@ -400,7 +452,13 @@ export async function deleteFleetVehicleAction(vehicleId: string): Promise<Fleet
         updated_at: now,
       });
     });
-    batch.delete(ref);
+    batch.update(ref, {
+      status: "archived",
+      verification_status: "archived",
+      is_available: false,
+      archived_at: now,
+      updated_at: now,
+    });
     await batch.commit();
 
     revalidatePath("/fleet");
@@ -495,7 +553,13 @@ export async function deleteFleetDriverAction(driverId: string): Promise<FleetAc
     const loaded = await loadManagedCompany(String(driver.company_id));
     if ("error" in loaded) return { success: false, error: loaded.error };
 
-    await ref.delete();
+    await ref.update({
+      status: "archived",
+      availability: "offline",
+      assigned_vehicle_id: FieldValue.delete(),
+      archived_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
     revalidatePath("/fleet");
     return { success: true };
   } catch (error: unknown) {
@@ -520,6 +584,14 @@ export async function reviewFleetVehicleFromPanelAction(
     if (!vehicle.company_id) return { success: false, error: "Este vehículo no pertenece a una flota." };
     const loaded = await loadManagedCompany(vehicle.company_id);
     if ("error" in loaded) return { success: false, error: loaded.error };
+    const sessionUser = await requireSessionUser();
+    if (!hasRequiredRole(sessionUser.roles, ["super_admin", "admin", "operator"])) {
+      return {
+        success: false,
+        error: "La aprobación documental de vehículos se gestiona desde /admin.",
+      };
+    }
+
 
     const approved = decision === "approve";
     const safeReason = reason?.trim().slice(0, 300) ?? "";
@@ -565,6 +637,14 @@ export async function reviewFleetDriverFromPanelAction(
     if (!driver.company_id) return { success: false, error: "Este conductor no pertenece a una flota." };
     const loaded = await loadManagedCompany(String(driver.company_id));
     if ("error" in loaded) return { success: false, error: loaded.error };
+    const sessionUser = await requireSessionUser();
+    if (!hasRequiredRole(sessionUser.roles, ["super_admin", "admin", "operator"])) {
+      return {
+        success: false,
+        error: "La aprobación documental de conductores se gestiona desde /admin.",
+      };
+    }
+
 
     const approved = decision === "approve";
     const safeReason = reason?.trim().slice(0, 300) ?? "";
