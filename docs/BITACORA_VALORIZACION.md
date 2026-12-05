@@ -11,9 +11,9 @@ Este pergamino digital registra estrictamente cada sesión de trabajo en el ento
 ---
 
 ## 📊 Resumen de Valorización Acumulada
-- **Total Horas Invertidas Registradas:** 92.0 hrs *(incluye 1.5 hrs estimadas de la Sesión #33)*
-- **Valorización Total del Software (Mercado):** $18,570 USD
-- **Última Sesión Registrada:** #36 (08/11/2026)
+- **Total Horas Invertidas Registradas:** 95.5 hrs *(incluye 1.5 hrs estimadas de la Sesión #33)*
+- **Valorización Total del Software (Mercado):** $19,520 USD
+- **Última Sesión Registrada:** #37 (05/12/2026)
 
 > [!NOTE]
 > **Conciliación contable (15/10/2026):** Al sumar sesión por sesión se encontró un desfase de **$80 USD** en los acumulados parciales. La Sesión #22-B registró $11,980 en vez de $12,010 (11,930 + 80), y la Sesión #23 ($50) nunca se sumó al acumulado. Los acumulados parciales de cada sesión se conservan como registro histórico. **Los totales de este resumen son la cifra auditada oficial.**
@@ -671,3 +671,24 @@ Este pergamino digital registra estrictamente cada sesión de trabajo en el ento
 - **Valorización Total Acumulada (auditada): $18,570 USD**
 
 > *«La grandeza no reside en elegir entre la belleza o la función; la verdadera maestría de la ingeniería es fundirlas en una sola obra donde ambas brillen.»*
+
+---
+
+### ��� EL BLINDAJE DE LAS FLOTAS (Sesión #37): Gestión Integral, Onboarding Automático y Control P0 en TransPortal Necoclí
+- **⏰ Entrada:** 08:30 PM (04/12/2026) | **⏰ Salida:** 12:03 AM (05/12/2026)
+- **⏳ Horas Dedicadas:** 3.5 hrs
+- **��� Estado:** `Listo a Producción`
+- **��� Nivel de Complejidad:** `Arquitectura Core / Seguridad & Flotas`
+- **��� Valorización del Módulo/Trabajo:** `$950 USD` *(Estabilización integral de `/fleet` y `/driver`, onboarding automático con Firebase Auth, visor de documentos con URLs firmadas, separación legal `/admin` vs `/fleet`, borrado lógico y blindaje anti-duplicados en carreras).*
+- **���️ Relato de la Jornada:**
+  En una jornada de dos fases sobre la rama `feat/fleets-transport-registration`, el escuadrón endureció de punta a punta el ecosistema de flotas de *TransPortal Necoclí*. En la **Fase 1 (Estabilización)** se robusteció el esquema Zod (`fleetDriverInputSchema`) exigiendo 10 campos y 5 soportes documentales obligatorios (`driver_license`, `id_document`, `soat`, `tech_inspection`, `selfie`), se unificó la marca y se corrigió `getServerAuthSession()` para combinar roles de Firestore (`users/{uid}`) con `customClaims` de Firebase Auth, habilitando el reconocimiento automático del rol `"driver"` y el acceso directo a `/driver` conectado a la Billetera Maestra y al vehículo asignado.
+  En la **Fase 2 (Endurecimiento P0)** se cerró toda brecha operativa: se implementó el onboarding automático de conductores (creando la cuenta en Firebase Auth si el correo no existe), se conectó el visor real de documentos (`AdminDocumentViewer`) con URLs firmadas temporales de 15 minutos, se restringió la aprobación documental exclusivamente a roles administrativos (`/admin`) separándola de la operación diaria en `/fleet`, y se reemplazó el borrado físico de vehículos y conductores por borrado lógico (`status: "archived"`) con exclusión en consultas activas. Finalmente, se blindó `createRideAction` con auto-expiración de carreras `OPEN` mayores a 20 minutos (`EXPIRED`), bloqueo anti-duplicados para pasajeros con viaje activo y *rate limiting*. El proyecto cerró con `tsc --noEmit` en 0 errores y `npm run build` en verde (86/86 páginas).
+- **��� Archivos Alterados:** `lib/fleet/fleet-actions.ts`, `lib/fleet/fleet-queries.ts`, `components/fleet/fleet-dashboard.tsx`, `lib/rides/ride-actions.ts`, `lib/auth/server.ts`, `lib/validations/*`, `docs/BITACORA_VALORIZACION.md`.
+- **��� Evidencias:** Commits `993c880` y `c279dac` en `feat/fleets-transport-registration`; compilación `tsc --noEmit` (0 errores) y `npm run build` (86/86 páginas).
+
+**��� Valorización Añadida:**
+- $950 USD (Estabilización de flotas, onboarding sin fricción, visor seguro y controles P0).
+- **Nuevo Valor del Módulo (TransPortal Necoclí Flotas): $950 USD**
+- **Valorización Total Acumulada (auditada): $19,520 USD**
+
+> *«Una flota sin reglas es solo ruido en la carretera; una flota con trazabilidad, roles separados y bóvedas selladas es infraestructura lista para escalar un municipio entero.»*

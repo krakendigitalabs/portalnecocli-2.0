@@ -190,20 +190,6 @@ export function DriverRegisterForm() {
         )}
       </section>
 
-      <label className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-4 text-sm text-ink/75">
-        <input
-          type="checkbox"
-          checked={form.accepted_lease_model_at}
-          onChange={(event) =>
-            setForm((prev) => ({ ...prev, accepted_lease_model_at: event.target.checked }))
-          }
-          className="mt-1 h-4 w-4 accent-teal"
-        />
-        <span>
-          Acepto el modelo digital de arrendamiento/alquiler de Portal Necoclí y la comisión
-          operativa del 10% por servicio.
-        </span>
-      </label>
 
       {/* Celular */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -348,6 +334,22 @@ export function DriverRegisterForm() {
           className="w-full px-4 py-3 bg-white border border-ink/15 rounded-xl text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal transition-colors"
         />
       </div>
+
+
+      <label className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-4 text-sm text-ink/75">
+        <input
+          type="checkbox"
+          checked={form.accepted_lease_model_at}
+          onChange={(event) =>
+            setForm((prev) => ({ ...prev, accepted_lease_model_at: event.target.checked }))
+          }
+          className="mt-1 h-4 w-4 accent-teal"
+        />
+        <span>
+          Acepto el modelo digital de arrendamiento/alquiler de Portal Necoclí y la comisión
+          operativa del 10% por servicio.
+        </span>
+      </label>
 
       {/* Error */}
       {error && (

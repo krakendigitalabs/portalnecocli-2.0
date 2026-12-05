@@ -6,7 +6,7 @@ import { findCompanyById } from "@/lib/fleet/fleet-queries";
 import { DriverDashboardClient } from "./driver-dashboard-client";
 
 export const metadata: Metadata = {
-  title: "Tablero del Conductor | Neco-Dispatch",
+  title: "Tablero del Conductor | TransPortal Necoclí",
   description:
     "Panel de control para conductores aliados de Portal Necoclí. Acepta carreras y gestiona tu billetera.",
 };

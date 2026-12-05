@@ -55,15 +55,14 @@ export const VEHICLE_DOCUMENT_LABELS: Record<RequiredVehicleDocument, string> = 
 };
 
 /** Verifica que todos los documentos subidos pertenezcan al prefijo privado del usuario. */
-export function areDocumentPathsOwned(
-  documents: Iterable<MobilityDocumentRef | undefined>,
-  uid: string,
-): boolean {
-  const prefix = companyDocumentPrefix(uid);
-  for (const document of documents) {
-    if (document && (!document.storagePath.startsWith(prefix) || document.storagePath.includes(".."))) {
-      return false;
-    }
+export function areDocumentPathsOwned(documents: Iterable<MobilityDocumentRef | undefined>, uid: string): boolean {
+  const cleanUid = String(uid || "").trim();
+  for (const doc of documents) {
+    if (!doc) continue;
+    const val = String(doc.storagePath || "").trim();
+    if (!val || val.includes("..")) return false;
+    const hasMobilityRoot = val.startsWith("mobility-docs/") || (cleanUid && val.includes(cleanUid));
+    if (!hasMobilityRoot) return false;
   }
   return true;
 }

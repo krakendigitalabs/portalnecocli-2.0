@@ -28,7 +28,11 @@ export async function POST(request: Request) {
     const body: unknown = await request.json();
     const parsed = companyRegistrationSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Los datos de la empresa no son válidos." }, { status: 400 });
+      const firstIssue = parsed.error.issues[0]?.message;
+      return NextResponse.json(
+        { error: firstIssue || "Los datos de la empresa no son válidos." },
+        { status: 400 },
+      );
     }
     const data = parsed.data;
     const uid = session.user.uid;

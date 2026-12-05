@@ -10,7 +10,7 @@ import { DriverProfileEditor } from "./driver-profile-editor";
 import { LogoutButton } from "./logout-button";
 
 export const metadata: Metadata = {
-  title: "Perfil del Conductor | Neco-Dispatch",
+  title: "Perfil del Conductor | TransPortal Necoclí",
 };
 
 export default async function DriverProfilePage() {
@@ -128,12 +128,12 @@ export default async function DriverProfilePage() {
 
         <DriverProfileEditor
           fullName={String(driverProfile.full_name ?? "")}
-          phoneNumber={String(driverProfile.phone_number ?? "")}
+          phoneNumber={String(driverProfile.phone_number ?? (driverProfile as unknown as Record<string, unknown>).phone ?? "")}
           address={String(driverProfile.address ?? "")}
           vehicleType={String(driverProfile.vehicle_type ?? "")}
           vehiclePlate={String(driverProfile.vehicle_plate ?? "")}
           vehicleDescription={String(driverProfile.vehicle_description ?? "")}
-          identificationNumber={String(driverProfile.identification_number ?? "")}
+          identificationNumber={String(driverProfile.identification_number ?? (driverProfile as unknown as Record<string, unknown>).document_id ?? "")}
         />
 
         <LogoutButton />

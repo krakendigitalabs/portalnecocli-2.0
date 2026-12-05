@@ -4,6 +4,7 @@ interface WalletSummaryProps {
   balance: number;
   totalEarnings?: number;
   ridesCompleted?: number;
+  hideRecharge?: boolean;
 }
 
 import { motion } from "framer-motion";
@@ -17,6 +18,7 @@ export function WalletSummary({
   balance,
   totalEarnings = 0,
   ridesCompleted = 0,
+  hideRecharge = false,
 }: WalletSummaryProps) {
   const isLow = balance < 5000;
   const dailyGoal = 10;
@@ -41,12 +43,14 @@ export function WalletSummary({
             ${balance.toLocaleString("es-CO")}
           </p>
         </div>
+        {!hideRecharge && (
         <Link
           href="/driver/billetera"
           className="bg-white/10 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-white/20 transition-all active:scale-95 flex items-center gap-1"
         >
           <span>💳</span> Recargar
         </Link>
+        )}
       </div>
 
       {/* Daily Goal Gamification */}

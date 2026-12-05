@@ -264,6 +264,39 @@ export async function createRideAction(
     }
 
     if (!hasFirebaseAdminConfig()) return { success: false, error: "Servicio no disponible." };
+
+    // Auto-expirar carreras OPEN antiguas (> 20 min) y bloquear duplicados activos del mismo pasajero
+    const preDb = getFirestore(getFirebaseAdminApp());
+    const activeSnap = await preDb
+      .collection("rides")
+      .where("client_uid", "==", user.uid)
+      .where("status", "in", ["OPEN", "ACCEPTED", "IN_PROGRESS"])
+      .get();
+
+    const nowMs = Date.now();
+    const maxOpenAgeMs = 20 * 60 * 1000;
+    let hasActiveRide = false;
+
+    for (const docSnap of activeSnap.docs) {
+      const rData = docSnap.data() as Record<string, unknown>;
+      const rStatus = String(rData.status ?? "");
+      const createdAtMs = Date.parse(String(rData.created_at ?? ""));
+      if (rStatus === "OPEN" && Number.isFinite(createdAtMs) && nowMs - createdAtMs > maxOpenAgeMs) {
+        await docSnap.ref.update({
+          status: "EXPIRED" satisfies RideStatus,
+          updated_at: new Date(nowMs).toISOString(),
+        });
+      } else {
+        hasActiveRide = true;
+      }
+    }
+
+    if (hasActiveRide) {
+      return {
+        success: false,
+        error: "Ya tienes una carrera activa o en curso. Completa o cancélala antes de pedir otra.",
+      };
+    }
     const db = getFirestore(getFirebaseAdminApp());
 
     const category = getVehicleCategory(data.vehicleType);

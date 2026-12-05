@@ -7,7 +7,7 @@ import { getDriverProfile, getWalletTransactions } from "@/data/driverService";
 import { requireAuth } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
-  title: "Billetera | Neco-Dispatch",
+  title: "Billetera | TransPortal Necoclí",
   description: "Recarga saldo y gestiona tus pagos.",
 };
 
@@ -28,7 +28,7 @@ export default async function DriverWalletPage() {
         <Link href="/driver" className="text-white/60 text-sm">
           ← Volver
         </Link>
-        <h1 className="text-sm font-bold text-white">Billetera Neco-Dispatch</h1>
+        <h1 className="text-sm font-bold text-white">Billetera TransPortal Necoclí</h1>
         <div className="w-10"></div>
       </header>
 
@@ -37,6 +37,7 @@ export default async function DriverWalletPage() {
           balance={driverProfile.wallet_balance || 0}
           ridesCompleted={driverProfile.total_rides_completed || 0}
           totalEarnings={driverProfile.wallet_balance || 0}
+          hideRecharge={driverProfile.affiliation_type === "company_driver"}
         />
 
         {driverProfile.affiliation_type === "company_driver" ? (

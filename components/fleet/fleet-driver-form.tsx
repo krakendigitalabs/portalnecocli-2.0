@@ -11,8 +11,17 @@ const INPUT_CLASS =
 
 export function FleetDriverForm({ companyId }: { companyId: string }) {
   const router = useRouter();
-  const [fields, setFields] = useState({ full_name: "", document_id: "", phone: "", email: "" });
+  const [fields, setFields] = useState({
+    full_name: "",
+    document_id: "",
+    phone: "",
+    email: "",
+    address: "",
+  });
   const [license, setLicense] = useState<MobilityDocumentRef | null>(null);
+  const [idDoc, setIdDoc] = useState<MobilityDocumentRef | null>(null);
+  const [soat, setSoat] = useState<MobilityDocumentRef | null>(null);
+  const [techInspection, setTechInspection] = useState<MobilityDocumentRef | null>(null);
   const [selfie, setSelfie] = useState<MobilityDocumentRef | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -23,23 +32,48 @@ export function FleetDriverForm({ companyId }: { companyId: string }) {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!license || !selfie) {
-      setMessage({ ok: false, text: "Carga la licencia y la selfie del conductor." });
+    if (!license || !idDoc || !soat || !techInspection || !selfie) {
+      setMessage({
+        ok: false,
+        text: "Carga todos los documentos: pase de conducción, cédula, SOAT, técnico-mecánica y selfie.",
+      });
       return;
     }
     setPending(true);
     setMessage(null);
-    const result = await linkFleetDriverAction({
-      company_id: companyId,
-      ...fields,
-      documents: { driver_license: license, selfie },
-    });
-    setPending(false);
+    let result;
+    try {
+      result = await linkFleetDriverAction({
+        company_id: companyId,
+        ...fields,
+        documents: {
+          driver_license: license,
+          id_document: idDoc,
+          soat,
+          tech_inspection: techInspection,
+          selfie,
+        },
+      });
+    } catch (err) {
+      setMessage({
+        ok: false,
+        text: err instanceof Error ? err.message : "Error de conexión con el servidor. Recarga la página e intenta de nuevo.",
+      });
+      return;
+    } finally {
+      setPending(false);
+    }
 
     if (result.success) {
-      setMessage({ ok: true, text: "Conductor vinculado. Queda pendiente de aprobación." });
-      setFields({ full_name: "", document_id: "", phone: "", email: "" });
+      setMessage({
+        ok: true,
+        text: "Conductor vinculado a la base de datos. Ya puede entrar con su correo desde su celular a /driver.",
+      });
+      setFields({ full_name: "", document_id: "", phone: "", email: "", address: "" });
       setLicense(null);
+      setIdDoc(null);
+      setSoat(null);
+      setTechInspection(null);
       setSelfie(null);
       router.refresh();
     } else {
@@ -64,11 +98,21 @@ export function FleetDriverForm({ companyId }: { companyId: string }) {
           <input name="phone" type="tel" required value={fields.phone} onChange={handleChange} className={INPUT_CLASS} />
         </label>
         <label className="text-sm font-semibold text-ink">
-          Correo
+          Correo electrónico (acceso desde celular)
           <input name="email" type="email" required value={fields.email} onChange={handleChange} className={INPUT_CLASS} />
         </label>
+        <label className="text-sm font-semibold text-ink sm:col-span-2">
+          Dirección de vivienda
+          <input name="address" required placeholder="Ej. Barrio El Centro, Cra 40 # 45-12" value={fields.address} onChange={handleChange} className={INPUT_CLASS} />
+        </label>
       </div>
-      <DocumentUploadField scope="company" docType="driver_license" label="Licencia de conducción" onUploaded={setLicense} />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <DocumentUploadField scope="company" docType="driver_license" label="Pase de conducción" onUploaded={setLicense} />
+        <DocumentUploadField scope="company" docType="id_document" label="Cédula (documento)" onUploaded={setIdDoc} />
+        <DocumentUploadField scope="company" docType="soat" label="SOAT" onUploaded={setSoat} />
+        <DocumentUploadField scope="company" docType="tech_inspection" label="Revisión técnico-mecánica" onUploaded={setTechInspection} />
+      </div>
       <DocumentUploadField scope="company" docType="selfie" label="Selfie del conductor" accept="image/jpeg,image/png,image/webp" onUploaded={setSelfie} />
 
       {message && (
