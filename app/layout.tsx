@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "@/app/globals.css";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { Lato } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { AppShell } from "@/components/layout/app-shell";
@@ -10,6 +11,13 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { PwaRegistry } from "@/components/pwa-registry";
 import { brand, siteMetadata } from "@/lib/constants/site";
 import { PORTAL_APP_HEADER } from "@/lib/routing/subdomains";
+
+const latoFont = Lato({
+  subsets: ["latin"],
+  weight: ["400", "700", "900"],
+  variable: "--font-lato",
+  display: "swap",
+});
 
 const tropicalFont = localFont({
   src: "./fonts/PermanentMarker-Regular.ttf",
@@ -81,7 +89,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
 
   return (
     <html lang="es">
-      <body className={tropicalFont.variable} suppressHydrationWarning>
+      <body
+        className={`${latoFont.variable} ${tropicalFont.variable} font-sans`}
+        suppressHydrationWarning
+      >
         <AppProviders>
           {isDashboardApp ? (
             children

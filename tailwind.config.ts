@@ -20,6 +20,8 @@ const config: Config = {
         mist: "#F1F5F9", // Gris muy sutil
       },
       fontFamily: {
+        sans: ["var(--font-lato)", "sans-serif"],
+        lato: ["var(--font-lato)", "sans-serif"],
         tropical: ["var(--font-tropical)"],
       },
       boxShadow: {

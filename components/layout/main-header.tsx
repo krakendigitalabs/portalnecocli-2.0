@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AuthEntry } from "@/components/layout/auth-entry";
+import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
-import { navigationLinks } from "@/lib/constants/site";
 import { MobileNav } from "./mobile-nav";
 
 type MainHeaderProps = {
@@ -116,17 +116,7 @@ export function MainHeader({ brandName }: MainHeaderProps) {
             </Link>
 
             {/* Navegación Central Elegante (Desktop XL+) */}
-            <nav className="hidden xl:flex flex-1 justify-center items-center gap-4 2xl:gap-8 h-full">
-              {navigationLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="whitespace-nowrap px-2 py-2 text-sm 2xl:text-base font-tropical font-bold text-ink/80 hover:text-green transition-all duration-300 uppercase tracking-wide hover:scale-105"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
+            <Navbar />
 
             {/* Espaciador invisible para balancear el logo (solo visible en pantallas extra grandes) */}
             <div className="hidden xl:block w-[150px] 2xl:w-[200px]" />

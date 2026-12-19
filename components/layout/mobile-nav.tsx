@@ -1,15 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { EXPLORE_ITEMS, PRIMARY_NAV_ITEMS } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
-import { navigationLinks } from "@/lib/constants/site";
 
 export function MobileNav() {
   const [isOpen, setIsOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
 
   return (
     <div className="xl:hidden flex items-center">
@@ -60,13 +61,48 @@ export function MobileNav() {
                       />
                     </div>
 
-                    <nav className="flex flex-col gap-6 items-center w-full">
-                      {navigationLinks.map((link) => (
+                    <nav className="flex flex-col gap-3 items-center w-full font-lato">
+                      <Link
+                        href="/"
+                        onClick={() => setIsOpen(false)}
+                        className="w-full text-center py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
+                      >
+                        Inicio
+                      </Link>
+
+                      <div className="w-full">
+                        <button
+                          type="button"
+                          onClick={() => setExploreOpen((prev) => !prev)}
+                          className="w-full flex items-center justify-center gap-2 py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
+                        >
+                          <span>Explorar</span>
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform ${exploreOpen ? "rotate-180 text-[#ddb84a]" : ""}`}
+                          />
+                        </button>
+                        {exploreOpen && (
+                          <div className="mt-1 flex flex-col gap-1 bg-white/70 rounded-xl p-2 border border-[#ddb84a]/20">
+                            {EXPLORE_ITEMS.map((item) => (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setIsOpen(false)}
+                                className="w-full text-center py-2 text-sm font-medium text-ink/75 hover:text-[#109600] rounded-lg"
+                              >
+                                {item.label}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {PRIMARY_NAV_ITEMS.slice(1).map((link) => (
                         <Link
                           key={link.href}
                           href={link.href}
                           onClick={() => setIsOpen(false)}
-                          className="w-full text-center py-3 text-xl font-tropical font-bold text-ink/80 hover:text-green hover:bg-white/50 rounded-xl transition-all uppercase tracking-widest"
+                          className="w-full text-center py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
                         >
                           {link.label}
                         </Link>
