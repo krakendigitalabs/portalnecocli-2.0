@@ -1,7 +1,8 @@
 "use client";
 
-import { Briefcase, Clock, Gift, Heart, MapPin, User } from "lucide-react";
+import { Briefcase, Clock, Gift, Heart, User } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { signOutCurrentUser } from "@/lib/firebase/auth";
 
@@ -13,26 +14,37 @@ function getDashboardHref(roles: string[]): string {
 
 export function AuthEntry() {
   const session = useAuthSession();
+  const pathname = usePathname();
+  const isTripsActive =
+    pathname?.startsWith("/customer/viajes") || pathname?.startsWith("/customer/reservas");
 
   return (
-    <div className="relative group">
+    <div className="relative group font-lato">
       {/* Botón Principal (Gatillo del Dropdown) */}
       <button
         type="button"
-        className="flex items-center gap-2 px-4 py-2 text-ink hover:text-green transition-colors rounded-full hover:bg-green/5"
+        className={`flex items-center gap-2 px-4 py-2 transition-colors rounded-full text-sm font-medium ${
+          isTripsActive
+            ? "text-[#109600] bg-[#109600]/10 ring-1 ring-[#ddb84a]/60"
+            : "text-ink hover:text-[#109600] hover:bg-[#109600]/5"
+        }`}
       >
-        <div className="bg-ink/5 p-1.5 rounded-full">
-          <User className="w-4 h-4 text-ink/70" />
+        <div
+          className={`p-1.5 rounded-full transition-colors ${
+            isTripsActive ? "bg-[#ddb84a]/25 text-[#5d891a]" : "bg-ink/5 text-ink/70"
+          }`}
+        >
+          <User className="w-4 h-4" />
         </div>
-        <span className="text-sm font-bold">
+        <span className="text-sm font-medium">
           {session.user ? session.user.displayName || "Mi Cuenta" : "Mis viajes"}
         </span>
       </button>
 
       {/* Panel Desplegable (Dropdown) */}
-      <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-ink/10 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-[200] overflow-hidden">
+      <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#ddb84a]/25 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-50 overflow-hidden">
         <div className="p-4 border-b border-ink/5">
-          <h4 className="font-bold text-ink">
+          <h4 className="text-sm font-bold text-ink">
             {session.user ? "Mi panel de control" : "Organiza tu viaje"}
           </h4>
         </div>
@@ -40,54 +52,81 @@ export function AuthEntry() {
         <div className="p-2 flex flex-col">
           <Link
             href="/customer/favoritos"
-            className="flex items-center gap-3 px-3 py-3 hover:bg-sand rounded-xl transition-colors text-ink/80 hover:text-ink"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
+              pathname === "/customer/favoritos"
+                ? "bg-[#109600]/10 text-[#109600] border-l-2 border-[#ddb84a]"
+                : "text-ink/80 hover:bg-sand hover:text-[#5d891a]"
+            }`}
           >
-            <Heart className="w-5 h-5" />
-            <span className="text-sm font-medium">Favoritos</span>
+            <Heart className="w-4 h-4" />
+            <span>Favoritos</span>
           </Link>
           {session.user?.roles.includes("driver") ? (
-            <Link href="/driver" className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-teal hover:bg-teal/10">
-              <span className="text-sm">Panel de Conductor</span>
+            <Link
+              href="/driver"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#5d891a] hover:bg-[#109600]/10"
+            >
+              <span>Panel de Conductor</span>
             </Link>
           ) : null}
           {session.user?.roles.includes("fleet_owner") ? (
-            <Link href="/fleet" className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-teal hover:bg-teal/10">
-              <span className="text-sm">Panel de Empresa / Flota</span>
+            <Link
+              href="/fleet"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#5d891a] hover:bg-[#109600]/10"
+            >
+              <span>Panel de Empresa / Flota</span>
             </Link>
           ) : null}
-          {session.user && !session.user.roles.includes("driver") && !session.user.roles.includes("fleet_owner") ? (
+          {session.user &&
+          !session.user.roles.includes("driver") &&
+          !session.user.roles.includes("fleet_owner") ? (
             <>
-              <Link href="/conductores/registro" className="px-3 py-2 text-xs text-ink/55 hover:text-ink">¿Quieres conducir? Regístrate como conductor</Link>
-              <Link href="/transporte/empresas/registro" className="px-3 py-2 text-xs text-ink/55 hover:text-ink">¿Tienes empresa? Regístrala aquí</Link>
+              <Link
+                href="/conductores/registro"
+                className="px-3 py-2 text-xs text-ink/55 hover:text-[#109600]"
+              >
+                ¿Quieres conducir? Regístrate como conductor
+              </Link>
+              <Link
+                href="/transporte/empresas/registro"
+                className="px-3 py-2 text-xs text-ink/55 hover:text-[#109600]"
+              >
+                ¿Tienes empresa? Regístrala aquí
+              </Link>
             </>
           ) : null}
           <Link
             href="/customer/vistos"
-            className="flex items-center gap-3 px-3 py-3 hover:bg-sand rounded-xl transition-colors text-ink/80 hover:text-ink"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
+              pathname === "/customer/vistos"
+                ? "bg-[#109600]/10 text-[#109600] border-l-2 border-[#ddb84a]"
+                : "text-ink/80 hover:bg-sand hover:text-[#5d891a]"
+            }`}
           >
-            <Clock className="w-5 h-5" />
-            <span className="text-sm font-medium">Vistos recientemente</span>
-          </Link>
-          <Link
-            href="/customer/reservas"
-            className="flex items-center gap-3 px-3 py-3 hover:bg-sand rounded-xl transition-colors text-ink/80 hover:text-ink"
-          >
-            <Briefcase className="w-5 h-5" />
-            <span className="text-sm font-medium">Mis Reservas</span>
+            <Clock className="w-4 h-4" />
+            <span>Vistos recientemente</span>
           </Link>
           <Link
             href="/customer/viajes"
-            className="flex items-center gap-3 px-3 py-3 hover:bg-blue-50 rounded-xl transition-colors text-blue-800 hover:text-blue-900"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
+              isTripsActive
+                ? "bg-[#109600]/10 text-[#109600] border-l-2 border-[#ddb84a]"
+                : "text-[#5d891a] hover:bg-[#109600]/10 hover:text-[#109600]"
+            }`}
           >
-            <MapPin className="w-5 h-5 animate-pulse" />
-            <span className="text-sm font-bold">Mis Viajes / En curso</span>
+            <Briefcase className="w-4 h-4 text-[#ddb84a]" />
+            <span>Mis reservas y viajes</span>
           </Link>
           <Link
             href="/customer/bonos"
-            className="flex items-center gap-3 px-3 py-3 hover:bg-sand rounded-xl transition-colors text-ink/80 hover:text-ink"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
+              pathname === "/customer/bonos"
+                ? "bg-[#109600]/10 text-[#109600] border-l-2 border-[#ddb84a]"
+                : "text-ink/80 hover:bg-sand hover:text-[#5d891a]"
+            }`}
           >
-            <Gift className="w-5 h-5 text-coral/80" />
-            <span className="text-sm font-medium">Mis Bonos</span>
+            <Gift className="w-4 h-4 text-[#ddb84a]" />
+            <span>Mis Bonos</span>
           </Link>
         </div>
 
@@ -102,7 +141,7 @@ export function AuthEntry() {
           <div className="p-3 border-t border-ink/5 bg-sand/30 flex flex-col gap-2">
             <Link
               href={getDashboardHref(session.user.roles)}
-              className="block text-center w-full bg-ink hover:bg-ink/90 text-white font-bold text-xs py-2.5 rounded-lg transition-colors"
+              className="block text-center w-full bg-[#109600] hover:bg-[#5d891a] text-white font-bold text-xs py-2.5 rounded-lg transition-colors"
             >
               Ir al Dashboard
             </Link>
@@ -118,7 +157,7 @@ export function AuthEntry() {
           <div className="p-4 border-t border-ink/5 bg-sand/30">
             <Link
               href="/ingresar?role=customer"
-              className="block text-center w-full bg-green hover:bg-green/90 text-white font-bold text-sm py-2.5 rounded-full transition-colors shadow-sm"
+              className="block text-center w-full bg-[#109600] hover:bg-[#5d891a] text-white font-bold text-sm py-2.5 rounded-full transition-colors shadow-sm"
             >
               Ingresar / Registrarme
             </Link>
