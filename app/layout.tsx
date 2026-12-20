@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "@/app/globals.css";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { Lato } from "next/font/google";
+import { Lato, Lora, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { AppShell } from "@/components/layout/app-shell";
@@ -14,8 +14,23 @@ import { PORTAL_APP_HEADER } from "@/lib/routing/subdomains";
 
 const latoFont = Lato({
   subsets: ["latin"],
-  weight: ["400", "700", "900"],
+  weight: ["300", "400", "700", "900"],
   variable: "--font-lato",
+  display: "swap",
+});
+
+const loraFont = Lora({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-lora",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -88,9 +103,12 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const isDashboardApp = portalApp === "admin" || portalApp === "business" || isStandalone;
 
   return (
-    <html lang="es">
+    <html
+      lang="es"
+      className={`${plusJakartaSans.variable} ${latoFont.variable} ${loraFont.variable} ${tropicalFont.variable}`}
+    >
       <body
-        className={`${latoFont.variable} ${tropicalFont.variable} font-sans`}
+        className={`${latoFont.variable} ${loraFont.variable} ${tropicalFont.variable} font-sans`}
         suppressHydrationWarning
       >
         <AppProviders>
