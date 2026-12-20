@@ -57,12 +57,12 @@ export const VEHICLE_DOCUMENT_LABELS: Record<RequiredVehicleDocument, string> = 
 /** Verifica que todos los documentos subidos pertenezcan al prefijo privado del usuario. */
 export function areDocumentPathsOwned(documents: Iterable<MobilityDocumentRef | undefined>, uid: string): boolean {
   const cleanUid = String(uid || "").trim();
+  if (!cleanUid) return false;
   for (const doc of documents) {
     if (!doc) continue;
     const val = String(doc.storagePath || "").trim();
     if (!val || val.includes("..")) return false;
-    const hasMobilityRoot = val.startsWith("mobility-docs/") || (cleanUid && val.includes(cleanUid));
-    if (!hasMobilityRoot) return false;
+    if (!val.startsWith("mobility-docs/") || !val.includes(cleanUid)) return false;
   }
   return true;
 }

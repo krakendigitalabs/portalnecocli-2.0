@@ -35,11 +35,38 @@ function docRef(path: string) {
   };
 }
 
+function makeQuery(collectionName: string, filters: Array<{ field: string; op: string; value: unknown }> = []) {
+  return {
+    where: (field: string, op: string, value: unknown) =>
+      makeQuery(collectionName, [...filters, { field, op, value }]),
+    get: async () => {
+      const docs = [...store.entries()]
+        .filter(([path]) => path.startsWith(`${collectionName}/`))
+        .filter(([, data]) =>
+          filters.every((f) => {
+            const val = data[f.field];
+            if (f.op === "==") return val === f.value;
+            if (f.op === "in" && Array.isArray(f.value)) return f.value.includes(val);
+            return true;
+          }),
+        )
+        .map(([path, data]) => ({
+          id: path.split("/")[1],
+          ref: docRef(path),
+          data: () => data,
+        }));
+      return { empty: docs.length === 0, docs };
+    },
+  };
+}
+
 vi.mock("firebase-admin/firestore", () => ({
   FieldValue: { increment: (n: number) => n },
   getFirestore: () => ({
     collection: (name: string) => ({
       doc: (id?: string) => docRef(`${name}/${id ?? `auto${++autoId}`}`),
+      where: (field: string, op: string, value: unknown) =>
+        makeQuery(name, [{ field, op, value }]),
     }),
     runTransaction: async (
       fn: (t: {
@@ -162,6 +189,7 @@ describe("createRideAction", () => {
       rental_hours: 3,
     });
 
+    signIn("client-2");
     const car = await createRideAction({ ...validInput, vehicleType: "carro_particular" });
     expect(car.success).toBe(true);
     if (!car.success) return;

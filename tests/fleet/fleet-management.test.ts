@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   hasConfig: vi.fn(() => true),
   runTransaction: vi.fn(),
   getUserByEmail: vi.fn(),
+  createUser: vi.fn(),
+  generateSignInWithEmailLink: vi.fn(async () => "https://portalnecocli.com/login-link"),
   duplicate: { owner: false, nit: false },
 }));
 
@@ -14,15 +16,22 @@ vi.mock("@/lib/auth/server", () => ({ getServerAuthSession: mocks.getServerAuthS
 vi.mock("@/lib/firebase/admin", () => ({
   hasFirebaseAdminConfig: mocks.hasConfig,
   getFirebaseAdminApp: () => ({}),
-  getFirebaseAdminAuth: () => ({ getUserByEmail: mocks.getUserByEmail }),
+  getFirebaseAdminAuth: () => ({
+    getUserByEmail: mocks.getUserByEmail,
+    createUser: mocks.createUser,
+    generateSignInWithEmailLink: mocks.generateSignInWithEmailLink,
+    getUser: vi.fn(async (uid: string) => ({ uid, customClaims: {} })),
+    setCustomUserClaims: vi.fn(async () => {}),
+  }),
 }));
 vi.mock("firebase-admin/firestore", () => ({
-  FieldValue: { delete: () => null },
+  FieldValue: { delete: () => null, arrayUnion: (...args: unknown[]) => args },
   getFirestore: () => ({
     collection: (name: string) => ({
       doc: (id = "company-1") => ({
         id,
         path: `${name}/${id}`,
+        set: vi.fn(async () => {}),
         get: async () => ({
           exists: true,
           id,
@@ -268,7 +277,13 @@ describe("linkFleetDriverAction · uid real", () => {
     document_id: "1020304050",
     phone: "3001234567",
     email: "pedro@example.com",
-    documents: { driver_license: driverDoc("license"), selfie: driverDoc("selfie") },
+    documents: {
+      driver_license: driverDoc("license"),
+      id_document: driverDoc("id-document"),
+      soat: driverDoc("soat"),
+      tech_inspection: driverDoc("tech-inspection"),
+      selfie: driverDoc("selfie"),
+    },
   };
 
   function useTransaction(existing: boolean) {
@@ -287,17 +302,17 @@ describe("linkFleetDriverAction · uid real", () => {
     vi.clearAllMocks();
   });
 
-  it("rechaza si no existe una cuenta con ese correo", async () => {
+  it("crea cuenta Auth y vincula al conductor si no existe previamente", async () => {
     mocks.getServerAuthSession.mockResolvedValue({ user: { uid: UID, roles: ["customer"] } });
     mocks.getUserByEmail.mockRejectedValue({ code: "auth/user-not-found" });
+    mocks.createUser.mockResolvedValue({ uid: "new-driver-uid" });
+    const created = useTransaction(false);
 
     const res = await linkFleetDriverAction(input);
 
-    expect(res).toEqual({
-      success: false,
-      error:
-        "El conductor debe crear primero su cuenta en /ingresar con este correo antes de vincularlo a tu flota.",
-    });
+    expect(mocks.createUser).toHaveBeenCalledTimes(1);
+    expect(res).toMatchObject({ success: true, id: "new-driver-uid" });
+    expect(created[0].path).toBe("drivers/new-driver-uid");
   });
 
   it("guarda el conductor bajo drivers/{uid real}", async () => {
