@@ -61,11 +61,11 @@ export function MobileNav() {
                       />
                     </div>
 
-                    <nav className="flex flex-col gap-3 items-center w-full font-lato">
+                    <nav className="flex flex-col gap-3 items-center w-full font-[family-name:var(--font-jakarta)]">
                       <Link
                         href="/"
                         onClick={() => setIsOpen(false)}
-                        className="w-full text-center py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
+                        className="w-full text-center py-3 text-[15px] font-medium tracking-[0.04em] text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
                       >
                         Inicio
                       </Link>
@@ -74,7 +74,7 @@ export function MobileNav() {
                         <button
                           type="button"
                           onClick={() => setExploreOpen((prev) => !prev)}
-                          className="w-full flex items-center justify-center gap-2 py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
+                          className="w-full flex items-center justify-center gap-2 py-3 text-[15px] font-medium tracking-[0.04em] text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
                         >
                           <span>Explorar</span>
                           <ChevronDown
@@ -102,7 +102,7 @@ export function MobileNav() {
                           key={link.href}
                           href={link.href}
                           onClick={() => setIsOpen(false)}
-                          className="w-full text-center py-3 text-base font-medium text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
+                          className="w-full text-center py-3 text-[15px] font-medium tracking-[0.04em] text-ink/85 hover:text-[#109600] hover:bg-white/60 rounded-xl transition-all"
                         >
                           {link.label}
                         </Link>
@@ -111,7 +111,7 @@ export function MobileNav() {
 
                     <div className="mt-auto pt-8 flex flex-col gap-4">
                       <Button
-                        className="w-full bg-green text-white hover:bg-green/90 shadow-md rounded-full h-12 text-sm font-bold"
+                        className="w-full bg-green text-white hover:bg-green/90 shadow-md rounded-full h-12 text-sm font-bold font-[family-name:var(--font-jakarta)]"
                         href="https://wa.me/573217511866?text=Hola,%20estoy%20interesado%20en%20vincular%20mi%20comercio%20a%20Portal%20Necocl%C3%AD."
                       >
                         Afiliar Comercio

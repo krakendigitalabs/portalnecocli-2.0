@@ -86,7 +86,7 @@ export function MainHeader({ brandName }: MainHeaderProps) {
             </div>
 
             <Button
-              className="hidden md:inline-flex bg-green text-white hover:bg-green/90 shadow-sm rounded-full px-4 h-7 text-xs font-bold"
+              className="hidden md:inline-flex bg-green text-white hover:bg-green/90 shadow-sm rounded-full px-4 h-7 text-xs font-bold font-[family-name:var(--font-jakarta)]"
               href="/ingresar?role=merchant&next=/registro-comercio"
             >
               Afiliar Comercio
